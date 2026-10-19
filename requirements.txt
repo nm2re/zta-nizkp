@@ -1,0 +1,18 @@
+# --- Verifier: FastAPI Zero Trust PEP + PDP ---
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+pydantic==2.10.4
+httpx==0.28.1            # prover -> verifier requests + test client
+pyyaml==6.0.2           # policy predicates (policies.yaml)
+
+# --- Synthetic test data (no real datasets) ---
+faker==33.1.0
+
+# --- Benchmarking + stats ---
+numpy==2.2.1            # p50/p95/p99 percentile calc
+pandas==2.2.3           # results tables -> CSV
+matplotlib==3.10.0      # thesis figures
+
+# --- Testing ---
+pytest==9.1.1
+pytest-asyncio==0.25.0  # async FastAPI endpoint tests
