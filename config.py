@@ -9,7 +9,7 @@ class Config:
     # --- the circuit name: the ONE thing that actually repeats ---
     # Change this single line when you move from the toy circuit
     # to the real one, and every path below updates automatically.
-    CIRCUIT_NAME = "initial"
+    CIRCUIT_NAME = "poseidon_commit"
 
     # circuits folder and its main artifacts
 

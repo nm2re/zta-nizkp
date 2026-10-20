@@ -32,3 +32,10 @@ def run(cmd):
     subprocess.run(cmd, check=True, shell=True)
 ```
 
+## Safety and Vulnerabilities when downloading `circomlibjs`
+
+- When downloading `npm install circomlibjs` you may get vulnerabilites that says its required to fix but we can leave this alone
+
+- **What it is:** All 16 CVEs come from `ethers` (a blockchain library) pulled in by `circomlibjs`, but my project only uses its `buildPoseidon()` hash function — the vulnerable blockchain code never runs.
+- **Risk level:** None in practice — it's a local dev helper that runs once to write a JSON file; not deployed, not network-facing, not handling untrusted input.
+- **Action taken:** Left as-is. Did **not** run `npm audit fix --force`, as it would downgrade circomlibjs to 0.0.8 and risk breaking the Poseidon hash-match with the circuit.
