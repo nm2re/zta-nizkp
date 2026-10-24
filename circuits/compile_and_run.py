@@ -1,7 +1,5 @@
 # file literally runs all the commands instead of me writing it one by oen
 
-
-
 import sys
 import subprocess
 
@@ -17,15 +15,23 @@ def run(cmd, label):
     """
     Runs the shell command and prints the label instead of using subprocess.run()
     for every command.
-    check=True stops the script when a command fails
+
+    check=True stops the script when a command fails -> [REMOVED] since we are documenting
+    if there are errors due to circuit's constraints not being met
 
     :param cmd:
     :param label:
     :return:
     """
     print(f"------{label}------")
-    subprocess.run(cmd,check=True, shell=True)
+    result = subprocess.run(cmd, shell=True)
+    print(f"THIS IS THE CODE {result.returncode}")
+    if result.returncode != 0:
+        print(f"\n[FAILED] Step '{label}' did not succeed")
+        print(f"(exit code {result.returncode}).")
 
+        print("If this was on the Witness or Proving Step, the inputs in 'input.json' likely do NOT satisfy the circuit's conditions\nThe Claim being Proven is False")
+        sys.exit(1)
 
 # Pipeline
 run(f"circom {name}.circom --r1cs --wasm --sym -o . -l ../node_modules",f"Compiling {name}.circom")
