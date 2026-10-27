@@ -9,7 +9,6 @@ import subprocess
 import statistics
 from config import Config
 
-
 def run(cmd):
     """
     This raises if the command fails such that a broken run is not able to fill the timings

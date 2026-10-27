@@ -7,8 +7,6 @@ if len(sys.argv) < 2:
     print("Usage: python compile_and_run.py [circuit_name]")
     sys.exit(1)
 
-
-
 name = sys.argv[1] # e.g threshold
 
 def run(cmd, label):

@@ -39,3 +39,8 @@ def run(cmd):
 - **What it is:** All 16 CVEs come from `ethers` (a blockchain library) pulled in by `circomlibjs`, but my project only uses its `buildPoseidon()` hash function — the vulnerable blockchain code never runs.
 - **Risk level:** None in practice — it's a local dev helper that runs once to write a JSON file; not deployed, not network-facing, not handling untrusted input.
 - **Action taken:** Left as-is. Did **not** run `npm audit fix --force`, as it would downgrade circomlibjs to 0.0.8 and risk breaking the Poseidon hash-match with the circuit.
+
+## Creating an Automated Circuit building and running `.py` script
+
+- Initially the code was running with `subprocess.run()` and have `check=True` as an argument, it raises on failure and the later code is entirely skipped
+- We remove this to check the code ourselves with `result.returncode` for clean error handling IF circuit input was proven to be FALSE
