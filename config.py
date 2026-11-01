@@ -12,25 +12,25 @@ class Config:
     CIRCUIT_NAME = "poseidon_commit"
 
     # circuits folder and its main artifacts
-
     CIRCUIT_DIR = ROOT / "circuits"
-
+    CIRCUIT_PATH = CIRCUIT_DIR / CIRCUIT_NAME
+    
     # -- main artifacts built from CIRCUIT_NAME
     # f"..." is an f-string: Python drops the value of CIRCUIT_NAME
     # into the {} slots. So "initial" becomes initial.wasm, etc.
 
-    JS_DIR = CIRCUIT_DIR / f"{CIRCUIT_NAME}_js"
-    WASM = JS_DIR / f"{CIRCUIT_NAME}.wasm"
+    JS_DIR      = CIRCUIT_PATH / f"{CIRCUIT_NAME}_js"
+    WASM        = JS_DIR / f"{CIRCUIT_NAME}.wasm"
     WITNESS_GEN = JS_DIR / "generate_witness.js"
-    ZKEY = CIRCUIT_DIR / f"{CIRCUIT_NAME}_0001.zkey"
-    VKEY = CIRCUIT_DIR / "verification_key.json"
-    INPUT = CIRCUIT_DIR / "input.json"
+    ZKEY        = CIRCUIT_PATH / f"{CIRCUIT_NAME}_0001.zkey"
+    VKEY        = CIRCUIT_PATH / "verification_key.json"
+    INPUT       = CIRCUIT_PATH / "input.json"
 
     # files written out by harness each run
 
-    WITNESS = ROOT / "witness.wtns"
-    PROOF = ROOT / "proof.json"
-    PUBLIC = ROOT / "public.json"
+    WITNESS = CIRCUIT_PATH / "witness.wtns"
+    PROOF   = CIRCUIT_PATH / "proof.json"
+    PUBLIC  = CIRCUIT_PATH / "public.json"
 
     # -- CLI tool names for algorithms
 

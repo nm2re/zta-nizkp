@@ -1,14 +1,18 @@
-# file literally runs all the commands instead of me writing it one by oen
+# file literally runs all the commands instead of me writing it one by one
 
 import sys
 import subprocess
 
 if len(sys.argv) < 2:
-    print("Usage: python compile_and_run.py [circuit_name]")
+    print("Usage: python compile_and_run.py [circuit_folder] [circuit_path]")
     sys.exit(1)
 
-name = sys.argv[1] # e.g threshold
 
+# initial/initial.circom
+folder = sys.argv[1] # this is the folder [e.g initial]
+
+name = sys.argv[2] # circuit name [e.g initial.circom]
+path = f"{folder}/{name}"
 def run(cmd, label):
     """
     Runs the shell command and prints the label instead of using subprocess.run()
@@ -32,16 +36,16 @@ def run(cmd, label):
         sys.exit(1)
 
 # Pipeline
-run(f"circom {name}.circom --r1cs --wasm --sym -o . -l ../node_modules",f"Compiling {name}.circom")
-run(f"snarkjs groth16 setup {name}.r1cs pot12_final.ptau {name}_0000.zkey","Groth16 setup")
-run(f'snarkjs zkey contribute {name}_0000.zkey {name}_0001.zkey --name="1st" -v',"Contributing to zkey")
-run(f"snarkjs zkey export verificationkey {name}_0001.zkey verification_key.json","Exporting verification key")
-run(f"node {name}_js/generate_witness.js {name}_js/{name}.wasm input.json witness.wtns","Generating witness")
-run(f"snarkjs groth16 prove {name}_0001.zkey witness.wtns proof.json public.json","Proving")
-run(f"snarkjs groth16 verify verification_key.json public.json proof.json","Verifying")
+run(f"circom {path}.circom --r1cs --wasm --sym -o {folder} -l ../node_modules",f"Compiling {path}.circom")
+run(f"snarkjs groth16 setup {path}.r1cs pot12_final.ptau {path}_0000.zkey","Groth16 setup")
+run(f'snarkjs zkey contribute {path}_0000.zkey {path}_0001.zkey --name="1st" -v',"Contributing to zkey")
+run(f"snarkjs zkey export verificationkey {path}_0001.zkey {folder}/verification_key.json","Exporting verification key")
+run(f"node {path}_js/generate_witness.js {path}_js/{name}.wasm {folder}/input.json {folder}/witness.wtns","Generating witness")
+run(f"snarkjs groth16 prove {path}_0001.zkey {folder}/witness.wtns {folder}/proof.json {folder}/public.json","Proving")
+run(f"snarkjs groth16 verify {folder}/verification_key.json {folder}/public.json {folder}/proof.json","Verifying")
 
 
-print(f"\n------------ DONE: {name} ------------")
+print(f"\n------------ DONE: {path} ------------")
 
 
 
