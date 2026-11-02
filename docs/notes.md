@@ -44,3 +44,55 @@ def run(cmd):
 
 - Initially the code was running with `subprocess.run()` and have `check=True` as an argument, it raises on failure and the later code is entirely skipped
 - We remove this to check the code ourselves with `result.returncode` for clean error handling IF circuit input was proven to be FALSE
+
+
+## Reorganisation of Circuit Folders
+
+- Circuits now are in their own folders `circuits/<name>/` these hold their own `.circom`
+- `compile_and_run.py` has been made changes to take two arguments `folder` and `circuit_name` and `-o` writes out to the folder instead
+- Changes made to all `input.json`, `witness.wtns`, `proof.json`, `public.json`, `verification_key.json`
+
+
+## First real latency numbers (composite_auth)
+
+- 498 non-linear constraints (lean; dominated by the two Poseidon hashes).
+- p50: 107ms | p95: 158ms | p99: 213ms | min: 87ms | max: 213ms.
+- This is `fullProve` = witness-gen + proving combined.
+- Result: sits just above the 100ms budget at the median, but min (87ms) shows sub-100ms is achievable per-proof. Next step: split witness-gen from proving to see where the time goes.
+
+## Prover and Client Loop Creation
+
+### Verifier
+Main Zero Trust PDP. This checks the proofs and makes the big decision to allow or disallow
+
+What it does:
+
+- Exposes `POST /verify`
+- Receives JSON for `proof` and `public_signals` from the device
+- Runs command for snarkjs and groth16 verification through `subprocess`
+- Returns the decision in JSON
+- To run the server `uvicorn api.verifier.main:app --reload`
+
+#### Testing
+
+- Valid Composite Proof -> `{ "decision" : "allow"}`
+- Changes in any part of the proof -> `{ "decision" : "deny"}`
+- Both working as intended
+
+### Prover
+Device side of the operation. 
+
+What it does:
+
+- Reads the `proof.json` and `public.json`
+- Builds the request body to be sent
+- POSTs to verifier
+- Shows the decision
+- To send a request to the server `py -m api.prover.client`
+
+Notes:
+- This HAS to be a module with `__init__.py` so that our `config.py` can be imported due to nested folder structure
+
+### Main Bugs 
+
+- `ModuleNotFoundError: config` - This was mainly due to `py api/prover/client.py` puts the script's folder on the Python's path and not the repository's root
