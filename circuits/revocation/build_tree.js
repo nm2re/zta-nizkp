@@ -58,12 +58,33 @@ async function main() {
     }
 
     console.log("Proof for Leaf 3:", getProof(3));
+
+
+    function verifyProof(leaf, proof, root) {
+        let current = leaf
+
+        for(let i=0; i < proof.siblings.length; i++) {
+            const sibling = BigInt(proof.siblings[i]);
+
+            // the pathIndices[i] tell us which side `current` was on
+            // 0 means current is LEFT -> hash(current, sibling)
+            // 1 means current is RIGHT -> hash(sibling, current)
+
+            if(proof.pathIndices[i] === 0) {
+                current = hash([current, sibling]);
+            }   else {
+                current = hash([sibling, current]);
+            }
+        }
+
+        // After climbing all levels, current == root
+
+        return current === root;
+    }
+
+    // test: leaf index 3 value is 55n
+
+    const proof = getProof(3);
+    console.log("Is Proof valid?", verifyProof(55n,proof,root));
 }
-
-
-
-
-
-
-
 main();
