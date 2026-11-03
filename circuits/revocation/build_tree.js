@@ -14,13 +14,18 @@ async function main() {
     // Sorted revoked list
     // This must be sorted in Ascending order
 
-    const leaves = [10n, 25n, 40n, 55n, 70n, 85n, 100n, 115n];
+    const MAX = 2n ** 64n;
+    // const leaves = [10n, 25n, 40n, 55n, 70n, 85n, 100n, 115n];
+    const revoked = [
+        0n, 10n, 25n, 40n, 55n, 70n, 85n, 100n, 115n,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX
+    ];
 
     // building tree level by level
     // starting with bottom level
 
-    const tree = [leaves];
-    let level = leaves;
+    const tree = [revoked];
+    let level = revoked;
 
     // Hashing pairs until only the root remains
     while(level.length > 1) {
@@ -35,7 +40,6 @@ async function main() {
     }
 
     // After loop ends, only the root will be left
-
     const root = level[0];
     console.log("Merkle Root: ", root.toString());
 
@@ -82,9 +86,73 @@ async function main() {
         return current === root;
     }
 
-    // test: leaf index 3 value is 55n
+    // find the two adjacent entries beside x
+    function findNeighbours(x) {
+        for (let i =0; i< revoked.length - 1; i++) {
+            if (revoked[i] < x && x < revoked[i+1]) {
+                return { lowIndex: i , highIndex: i + 1};
+            }
+        }
 
+        return null; // null basically means x is invalid or revoked
+    }
+
+    function verifyNonMembership(x) {
+        // 1. Find the straddling neighbours.
+        const n = findNeighbours(x);
+        if (n === null) {
+            // x equals a revoked entry (or is out of range) -> IS revoked
+            return false;
+        }
+
+        // 2. Get the actual values at those indices.
+        const low  = revoked[n.lowIndex];
+        const high = revoked[n.highIndex];
+
+        // 3. Prove BOTH neighbours are really in the tree (membership proofs).
+        const lowProof  = getProof(n.lowIndex);
+        const highProof = getProof(n.highIndex);
+        const lowInTree  = verifyProof(low,  lowProof,  root);
+        const highInTree = verifyProof(high, highProof, root);
+
+        // 4. Check ordering: low < x < high.
+        const ordered = (low < x) && (x < high);
+
+        // 5. Check adjacency: high is the very next index after low.
+        const adjacent = (n.highIndex === n.lowIndex + 1);
+
+        // All four must hold for a valid non-membership proof.
+        return lowInTree && highInTree && ordered && adjacent;
+    }
+
+   // tests
+    console.log("50 not revoked?", verifyNonMembership(50n));   // expect true
+    console.log("55 not revoked?", verifyNonMembership(55n));   // expect false (55 IS revoked)
+    console.log("5 not revoked?",  verifyNonMembership(5n));    // expect true (between 0 and 10)
+
+    // test: leaf index 3 value is 55n
     const proof = getProof(3);
-    console.log("Is Proof valid?", verifyProof(55n,proof,root));
+    console.log("Membership proof for leaf 3 valid?", verifyProof(40n, proof, root));
+    console.log("Neighbours for 50 (not revoked):", findNeighbours(50n));
+    console.log("Neighbours for 55 (revoked):", findNeighbours(55n));
+
+
+    // generating input.json for circom membership circuit
+
+    const fs = require("fs");
+
+    const idx = 3;
+    const leafProof = getProof(idx);
+
+    const circuitInput = {
+        leaf: revoked[idx].toString(),          // the leaf value at index 3
+        root: root.toString(),                   // the tree root
+        siblings: leafProof.siblings,            // already strings from getProof
+        pathIndices: leafProof.pathIndices.map(String)  // numbers -> strings
+    };
+
+    fs.writeFileSync("input.json", JSON.stringify(circuitInput, null, 2));
+    console.log("Wrote input.json for leaf index", idx);
+
 }
 main();
