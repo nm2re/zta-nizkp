@@ -9,11 +9,11 @@ const cfg = require("../config.js");
 
 async function main() {
    // this is loaded once before
-    const input = JSON.parse(fs.readFileSync(cfg.INPUT,"utf8"));
+    const input = JSON.parse(fs.readFileSync("../circuits/revocation/input.json", "utf8"));
 
    // circuit artifacts.
-   const wasmPath = cfg.WASM;
-   const zkeyPath = cfg.ZKEY;
+    const wasmPath = "../circuits/revocation/merkle_nonmembership_js/merkle_nonmembership.wasm";
+    const zkeyPath = "../circuits/revocation/merkle_nonmembership_0001.zkey";
 
    const RUNS = 100;
    const times = [];

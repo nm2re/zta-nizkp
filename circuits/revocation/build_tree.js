@@ -141,18 +141,38 @@ async function main() {
 
     const fs = require("fs");
 
-    const idx = 3;
-    const leafProof = getProof(idx);
+    const x = 50n;
+    const n = findNeighbours(x);
+    if (n === null) {
+        console.log("x is revoked — cannot build a non-membership proof.");
+    } else {
+        // the two neighbour values
+        const low = revoked[n.lowIndex];
+        const high = revoked[n.highIndex];
 
-    const circuitInput = {
-        leaf: revoked[idx].toString(),          // the leaf value at index 3
-        root: root.toString(),                   // the tree root
-        siblings: leafProof.siblings,            // already strings from getProof
-        pathIndices: leafProof.pathIndices.map(String)  // numbers -> strings
-    };
+        // Merkle proofs for each neighbour
+        const lowProof = getProof(n.lowIndex);
+        const highProof = getProof(n.highIndex);
 
-    fs.writeFileSync("input.json", JSON.stringify(circuitInput, null, 2));
-    console.log("Wrote input.json for leaf index", idx);
+        // assemble everything, with field names matching the circuit inputs
+        const circuitInput = {
+            x: x.toString(),
+            root: root.toString(),
+
+            low: low.toString(),
+            lowSiblings: lowProof.siblings,
+            lowPathIndices: lowProof.pathIndices.map(String),
+            lowIndex: n.lowIndex.toString(),
+
+            high: high.toString(),
+            highSiblings: highProof.siblings,
+            highPathIndices: highProof.pathIndices.map(String),
+            highIndex: n.highIndex.toString()
+        };
+
+        fs.writeFileSync("input.json", JSON.stringify(circuitInput, null, 2));
+        console.log("Wrote non-membership input.json for x =", x.toString());
+    }
 
 }
 main();

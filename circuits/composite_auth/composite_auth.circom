@@ -12,7 +12,6 @@ include "circomlib/circuits/comparators.circom";
 
 
 template CompositeAuth() {
-
     // Attribute 1: Credential Knowledge
 
     signal input credentialSecret; // private

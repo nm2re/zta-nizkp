@@ -7,7 +7,6 @@ if len(sys.argv) < 2:
     print("Usage: python compile_and_run.py [circuit_folder] [circuit_path]")
     sys.exit(1)
 
-
 # initial/initial.circom
 folder = sys.argv[1] # this is the folder [e.g initial]
 
@@ -37,7 +36,7 @@ def run(cmd, label):
 
 # Pipeline
 run(f"circom {path}.circom --r1cs --wasm --sym -o {folder} -l ../node_modules",f"Compiling {path}.circom")
-run(f"snarkjs groth16 setup {path}.r1cs pot12_final.ptau {path}_0000.zkey","Groth16 setup")
+run(f"snarkjs groth16 setup {path}.r1cs pot14_final.ptau {path}_0000.zkey","Groth16 setup")
 run(f'snarkjs zkey contribute {path}_0000.zkey {path}_0001.zkey --name="1st" -v',"Contributing to zkey")
 run(f"snarkjs zkey export verificationkey {path}_0001.zkey {folder}/verification_key.json","Exporting verification key")
 run(f"node {path}_js/generate_witness.js {path}_js/{name}.wasm {folder}/input.json {folder}/witness.wtns","Generating witness")

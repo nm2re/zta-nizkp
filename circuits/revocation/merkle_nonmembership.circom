@@ -1,6 +1,7 @@
 pragma circom 2.2.3;
 
 include "circomlib/circuits/poseidon.circom";
+include "circomlib/circuits/comparators.circom";
 
 // Verification of ONE leaf that it is in the Merkle tree
 
@@ -43,4 +44,58 @@ template MerkleProof(depth) {
     root === cur[depth];
 }
 
-component main {public [root]} = MerkleProof(4);
+    // NON-MEMBERSHIP
+    template NonMembership(depth) {
+        // Credential to prove its not in the list
+        signal input x;
+        // public: revoked-tree root
+        signal input root;
+
+        // low neighbour
+        signal input low;
+        signal input lowSiblings[depth];
+        signal input lowPathIndices[depth];
+        signal input lowIndex;
+
+        // high neighbour
+        signal input high;
+        signal input highSiblings[depth];
+        signal input highPathIndices[depth];
+        signal input highIndex;
+
+        // Initial Proof::=> LOW is in the Tree
+        component lowProof = MerkleProof(depth);
+        lowProof.leaf <== low;
+        lowProof.root <== root;
+
+        for (var i =0; i < depth; i++) {
+            lowProof.siblings[i] <== lowSiblings[i];
+            lowProof.pathIndices[i] <== lowPathIndices[i];
+        }
+
+        // Second Proof::=> HIGH is in the Tree
+        component highProof = MerkleProof(depth);
+        highProof.leaf <== high;
+        highProof.root <== root;
+        for (var i = 0; i < depth; i++) {
+            highProof.siblings[i] <== highSiblings[i];
+            highProof.pathIndices[i] <== highPathIndices[i];
+        }
+
+        // 3. ordering: low < x AND x < high
+        component ltLow = LessThan(64);
+        ltLow.in[0] <== low;
+        ltLow.in[1] <== x;
+        ltLow.out === 1;
+
+        component ltHigh = LessThan(64);
+        ltHigh.in[0] <== x;
+        ltHigh.in[1] <== high;
+        ltHigh.out === 1;
+
+        // 4. adjacency: high sits right after low
+        highIndex === lowIndex + 1;
+
+    }
+
+component main {public [root]} = NonMembership(4);

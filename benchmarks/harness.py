@@ -25,7 +25,6 @@ for i in range(Config.RUNS):
     # witness generation for each run
     run([Config.NODE, str(Config.WITNESS_GEN), str(Config.WASM), str(Config.INPUT), str(Config.WITNESS)])
 
-
     # timed proof generation
     t0 = time.perf_counter() # initial timing
     run([Config.SNARKJS, Config.GROTH16, "prove", str(Config.ZKEY), str(Config.WITNESS), str(Config.PROOF), str(Config.PUBLIC)])
