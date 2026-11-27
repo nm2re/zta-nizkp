@@ -15,12 +15,17 @@ template CompositeAuth() {
     // Attribute 1: Credential Knowledge
 
     signal input credentialSecret; // private
+    signal input credentialId; // private 64-bit ID, used to check for revocation later
     signal input credentialCommitment; // public
 
 
-    component credHash = Poseidon(1);
+    component credHash = Poseidon(2);
     credHash.inputs[0] <== credentialSecret;
+    credHash.inputs[1] <== credentialId;
     credentialCommitment === credHash.out;
+
+
+
 
     // Attribute 2: Trust score check against the threshold
 

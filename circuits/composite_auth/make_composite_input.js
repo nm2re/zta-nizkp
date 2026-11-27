@@ -15,6 +15,7 @@ async function main() {
     // - for Trust Score -> 85 to 50 : Checks if it fails or not when its below the threshold
     // - for Clearance Level -> 3n to 1n : Does not qualify for the 2n clearance check
     const credentialSecret = 11111n;
+    const credentialId = 50n; // credential ID that will be used for revocation
     const deviceSecret = 22222n; // device fingerprint
     const trustScore = 85n; //
     const clearanceLevel = 3n;
@@ -22,7 +23,7 @@ async function main() {
 
     // computation of poseidon commits
 
-    const credentialCommitment = poseidon.F.toString(poseidon([credentialSecret]));
+    const credentialCommitment = poseidon.F.toString(poseidon([credentialSecret, credentialId]));
     const deviceCommitment = poseidon.F.toString(poseidon([deviceSecret]));
 
 
@@ -36,6 +37,7 @@ async function main() {
         // first attribute
 
         credentialSecret: credentialSecret.toString(),
+        credentialId: credentialId.toString(),
         credentialCommitment: credentialCommitment,
 
         // second attribute
