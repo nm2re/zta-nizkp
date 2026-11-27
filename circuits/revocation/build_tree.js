@@ -16,10 +16,7 @@ async function main() {
 
     const MAX = 2n ** 64n;
     // const leaves = [10n, 25n, 40n, 55n, 70n, 85n, 100n, 115n];
-    const revoked = [
-        0n, 10n, 25n, 40n, 55n, 70n, 85n, 100n, 115n,
-        MAX, MAX, MAX, MAX, MAX, MAX, MAX
-    ];
+    const revoked = [0n, 10n, 25n, 40n, 55n, 70n, 85n, 100n, 115n, MAX, MAX, MAX, MAX, MAX, MAX, MAX];
 
     // building tree level by level
     // starting with bottom level
@@ -141,7 +138,14 @@ async function main() {
 
     const fs = require("fs");
 
-    const x = 50n;
+    const credentialSecret = 11111n;     // same as the composite input
+    const credentialId     = 50n;        // same as the composite input
+    const credentialCommitment = poseidon.F.toString(
+        poseidon([credentialSecret, credentialId])
+    );
+    const x = credentialId;
+
+
     const n = findNeighbours(x);
     if (n === null) {
         console.log("x is revoked — cannot build a non-membership proof.");
@@ -156,7 +160,9 @@ async function main() {
 
         // assemble everything, with field names matching the circuit inputs
         const circuitInput = {
-            x: x.toString(),
+            credentialSecret: credentialSecret.toString(),
+            credentialId: credentialId.toString(),
+            credentialCommitment: credentialCommitment,
             root: root.toString(),
 
             low: low.toString(),
@@ -172,6 +178,9 @@ async function main() {
 
         fs.writeFileSync("input.json", JSON.stringify(circuitInput, null, 2));
         console.log("Wrote non-membership input.json for x =", x.toString());
+
+
+        fs.writeFileSync("revocation_root.json", JSON.stringify({ root: root.toString() }, null, 2));
     }
 
 }

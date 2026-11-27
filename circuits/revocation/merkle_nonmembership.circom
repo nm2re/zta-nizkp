@@ -44,58 +44,74 @@ template MerkleProof(depth) {
     root === cur[depth];
 }
 
-    // NON-MEMBERSHIP
-    template NonMembership(depth) {
-        // Credential to prove its not in the list
-        signal input x;
-        // public: revoked-tree root
-        signal input root;
+// NON-MEMBERSHIP
+template NonMembership(depth) {
 
-        // low neighbour
-        signal input low;
-        signal input lowSiblings[depth];
-        signal input lowPathIndices[depth];
-        signal input lowIndex;
 
-        // high neighbour
-        signal input high;
-        signal input highSiblings[depth];
-        signal input highPathIndices[depth];
-        signal input highIndex;
+    // Binding credential to the same commitment as the proof
+    signal input credentialSecret;       // private
+    signal input credentialId;           // private: the value checked against the revoked list
+    signal input credentialCommitment;   // public: must equal Poseidon(secret, id)
 
-        // Initial Proof::=> LOW is in the Tree
-        component lowProof = MerkleProof(depth);
-        lowProof.leaf <== low;
-        lowProof.root <== root;
+    // Recompute the commitment exactly as the composite circuit does
+    component credHash = Poseidon(2);
+    credHash.inputs[0] <== credentialSecret;
+    credHash.inputs[1] <== credentialId;
+    credentialCommitment === credHash.out;
 
-        for (var i =0; i < depth; i++) {
-            lowProof.siblings[i] <== lowSiblings[i];
-            lowProof.pathIndices[i] <== lowPathIndices[i];
-        }
+    // Range check: the ID must fit in 64 bits so LessThan(64) is sound
+    component idBits = Num2Bits(64);
+    idBits.in <== credentialId;
 
-        // Second Proof::=> HIGH is in the Tree
-        component highProof = MerkleProof(depth);
-        highProof.leaf <== high;
-        highProof.root <== root;
-        for (var i = 0; i < depth; i++) {
-            highProof.siblings[i] <== highSiblings[i];
-            highProof.pathIndices[i] <== highPathIndices[i];
-        }
 
-        // 3. ordering: low < x AND x < high
-        component ltLow = LessThan(64);
-        ltLow.in[0] <== low;
-        ltLow.in[1] <== x;
-        ltLow.out === 1;
+    // public: revoked-tree root
+    signal input root;
 
-        component ltHigh = LessThan(64);
-        ltHigh.in[0] <== x;
-        ltHigh.in[1] <== high;
-        ltHigh.out === 1;
+    // low neighbour
+    signal input low;
+    signal input lowSiblings[depth];
+    signal input lowPathIndices[depth];
+    signal input lowIndex;
 
-        // 4. adjacency: high sits right after low
-        highIndex === lowIndex + 1;
+    // high neighbour
+    signal input high;
+    signal input highSiblings[depth];
+    signal input highPathIndices[depth];
+    signal input highIndex;
 
+    // Initial Proof::=> LOW is in the Tree
+    component lowProof = MerkleProof(depth);
+    lowProof.leaf <== low;
+    lowProof.root <== root;
+
+    for (var i =0; i < depth; i++) {
+        lowProof.siblings[i] <== lowSiblings[i];
+        lowProof.pathIndices[i] <== lowPathIndices[i];
     }
 
-component main {public [root]} = NonMembership(4);
+    // Second Proof::=> HIGH is in the Tree
+    component highProof = MerkleProof(depth);
+    highProof.leaf <== high;
+    highProof.root <== root;
+    for (var i = 0; i < depth; i++) {
+        highProof.siblings[i] <== highSiblings[i];
+        highProof.pathIndices[i] <== highPathIndices[i];
+    }
+
+    // 3. ordering: low < x AND x < high
+    component ltLow = LessThan(64);
+    ltLow.in[0] <== low;
+    ltLow.in[1] <== credentialId;
+    ltLow.out === 1;
+
+    component ltHigh = LessThan(64);
+    ltHigh.in[0] <== credentialId;
+    ltHigh.in[1] <== high;
+    ltHigh.out === 1;
+
+    // 4. adjacency: high sits right after low
+    highIndex === lowIndex + 1;
+
+}
+
+component main {public [root, credentialCommitment]} = NonMembership(4);
