@@ -139,7 +139,7 @@ async function main() {
     const fs = require("fs");
 
     const credentialSecret = 11111n;     // same as the composite input
-    const credentialId     = 50n;        // same as the composite input
+    const credentialId = BigInt(process.argv[2] ?? "50");        // same as the composite input
     const credentialCommitment = poseidon.F.toString(
         poseidon([credentialSecret, credentialId])
     );
@@ -148,7 +148,8 @@ async function main() {
 
     const n = findNeighbours(x);
     if (n === null) {
-        console.log("x is revoked — cannot build a non-membership proof.");
+        console.log("x is revoked, it cannot build a non-membership proof.");
+        process.exitCode = 1; // tells python it failed but script still finishes
     } else {
         // the two neighbour values
         const low = revoked[n.lowIndex];
