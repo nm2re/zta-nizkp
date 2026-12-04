@@ -3,11 +3,12 @@
 
 const { buildPoseidon } = require("circomlibjs");
 const fs = require("fs");
-
+const path = require("path");
 
 async function main() {
 
     const poseidon = await buildPoseidon();
+
 
 
     // private secrets
@@ -15,9 +16,9 @@ async function main() {
     // - for Trust Score -> 85 to 50 : Checks if it fails or not when its below the threshold
     // - for Clearance Level -> 3n to 1n : Does not qualify for the 2n clearance check
     const credentialSecret = 11111n;
-    const credentialId = 50n; // credential ID that will be used for revocation
+    const credentialId = BigInt(process.argv[2] ?? "50") // credential ID that will be used for revocation
     const deviceSecret = 22222n; // device fingerprint
-    const trustScore = 85n; //
+    const trustScore = BigInt(process.argv[3] ?? "85")
     const clearanceLevel = 3n;
 
 
@@ -54,7 +55,7 @@ async function main() {
         requiredClearance: requiredClearance.toString()
     };
 
-    fs.writeFileSync("input.json", JSON.stringify(input, null, 2));
+    fs.writeFileSync(path.join(__dirname,"input.json"), JSON.stringify(input, null, 2));
     console.log("Created input.json for composite auth circuit.")
     console.log(input);
 }
