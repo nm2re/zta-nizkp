@@ -29,9 +29,27 @@ REV_VKEY  = Config.CIRCUIT_DIR / "revocation" / "verification_key.json"
 ROOT_FILE = Config.CIRCUIT_DIR / "revocation" / "revocation_root.json"
 
 # Positions inside each proof's public signals
-AUTH_COMMITMENT_IDX = 0
-REV_COMMITMENT_IDX  = 0
-REV_ROOT_IDX        = 1
+AUTH_COMMITMENT_INDEX = 0
+REV_COMMITMENT_INDEX  = 0
+REV_ROOT_INDEX      = 1
+
+POLICY_FILE = Path(__file__).parent / "policy.json"
+
+# composite public signals
+
+
+AUTH_THRESHOLD_INDEX = 1
+AUTH_DEVICE_INDEX = 2
+AUTH_CLEARANCE_INDEX = 3
+
+
+
+def load_policy():
+    """
+    Reads the current access policy per request
+    """
+    with open(POLICY_FILE) as f:
+        return json.load(f)
 
 
 def verify_proof(vkey, proof, public_signals):
@@ -71,6 +89,7 @@ async def verify(data: dict):
 
     ONLY ALLOW ACCESS IF THE FOLLOWING IS ACHIEVED:
     - Composite Authentication is VALID
+    - Proves CURRENT Policy
     - Revocation Proof is VALID
     - Both proofs have the SAME credential commitment
     - Revocation Proof uses currently TRUSTED root
@@ -83,13 +102,28 @@ async def verify(data: dict):
     if not verify_proof(AUTH_VKEY, auth["proof"], auth["public_signals"]):
         return {"decision": "deny", "reason": "invalid authentication proof"}
 
+
+    policy = load_policy()
+
+    s = auth["public_signals"]
+
+    if (s[AUTH_THRESHOLD_INDEX] != policy["trust_threshold"]
+            or s[AUTH_CLEARANCE_INDEX] != policy["required_clearance"]):
+        return {"decision": "deny", "reason": "proof does not use the current access policy"}
+
+    if s[AUTH_DEVICE_INDEX] not in policy["known_good_devices"]:
+        return {"decision": "deny", "reason": "device posture not recognised"}
+
+    if s[AUTH_COMMITMENT_INDEX] not in policy["enrolled_credentials"]:
+        return {"decision": "deny", "reason": "credential not enrolled"}
+
     if not verify_proof(REV_VKEY, rev["proof"], rev["public_signals"]):
         return {"decision": "deny", "reason": "invalid revocation proof"}
 
-    if auth["public_signals"][AUTH_COMMITMENT_IDX] != rev["public_signals"][REV_COMMITMENT_IDX]:
+    if s[AUTH_COMMITMENT_INDEX] != rev["public_signals"][REV_COMMITMENT_INDEX]:
         return {"decision": "deny", "reason": "proofs refer to different credentials"}
 
-    if rev["public_signals"][REV_ROOT_IDX] != trusted_root():
+    if rev["public_signals"][REV_ROOT_INDEX] != trusted_root():
         return {"decision": "deny", "reason": "stale or untrusted revocation root"}
 
     return {"decision": "allow"}
