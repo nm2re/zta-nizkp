@@ -1,21 +1,27 @@
-# Live demonstration of Zero Trust NIZKP authentication system
+"""
+demo.py
 
+Live demonstration of privacy-preserving Zero Trust authentication.
 
-# PRE-REQUISITE: The verifier MUST be running in another terminal
-# uvicorn api.verifier.main:app --relaod
+PREREQUISITE (separate terminal, repo root):
 
-import time
+     HOW TO RUN (SERVER) ---> uvicorn api.verifier.main:app --reload
+     HOW TO RUN (CLIENT) ---> py -m api.prover.client (different terminal)
+"""
+
 import json
+import time
 import subprocess
 import requests
 
-
 VERIFIER_URL = "http://127.0.0.1:8000/verify"
-COMPOSITE_DIR = "circuits/composite_auth"
+AUTH_DIR = "circuits/composite_auth"
+REV_DIR = "circuits/revocation"
 
 
-def run(cmd):
-    subprocess.run(cmd,shell=True,check=True,capture_output=True)
+def sh(cmd):
+    """Run a shell command and return the result (does not stop on failure)."""
+    return subprocess.run(cmd, shell=True, capture_output=True, text=True)
 
 
 
@@ -25,102 +31,169 @@ def banner(text):
     print("=" * 60)
 
 
+def witness_and_prove(folder, name):
+    """
+    Builds the witness and proof for one circuit.
+    Returns (witness_ms, prove_ms), or None if the claim cannot be proven.
+    """
+    t0 = time.perf_counter()
+    r = sh(f"node {folder}/{name}_js/generate_witness.js" f"{folder}/{name}_js/{name}.wasm {folder}/input.json {folder}/witness.wtns")
+    witness_ms = (time.perf_counter() - t0) * 1000
+    if r.returncode != 0: return None
 
-def scenario_valid():
-    banner("SCENARIO 1: Valid device -> expected ALLOW")
-    with open(f"{COMPOSITE_DIR}/input.json") as f:
-        attrs = json.load(f)
-        print("\nDevice attributes (PRIVATE - never leave the device):")
-        print(f"  credential secret : {attrs['credentialSecret']}")
-        print(f"  trust score       : {attrs['trustScore']}    (policy threshold: {attrs['trustThreshold']})")
-        print(f"  device fingerprint: {attrs['deviceSecret']}")
-        print(f"  clearance level    : {attrs['clearanceLevel']}     (policy requires: {attrs['requiredClearance']})")
+    r = sh(f"node demo_prove.js {folder}/{name}_0001.zkey {folder}/witness.wtns" f"{folder}/proof.json {folder}/public.json")
+    if r.returncode != 0: return None
+
+    prove_ms = next(float(line.split(":")[1])
+                    for line in r.stdout.splitlines() if line.startswith("PROVE_MS:"))
+    return witness_ms, prove_ms
 
 
-    # --- Step 2: generate the proof, with timing breakdown ---
-    print("\nGenerating composite zero-knowledge proof...")
+def build_auth(cred_id, trust):
+    """
+    Device builds its composite authentication proof.
+    """
 
-    # (a) input generation (Poseidon commitments) - one-time setup
-    t_input = time.perf_counter()
-    run(f"node {COMPOSITE_DIR}/make_composite_input.js")
-    input_ms = (time.perf_counter() - t_input) * 1000
+    sh(f"node {AUTH_DIR}/make_composite_input.js {cred_id} {trust}")
+    return witness_and_prove(AUTH_DIR, "composite_auth")
 
-    # (b) witness generation
-    t_wit = time.perf_counter()
-    run(f"node {COMPOSITE_DIR}/composite_auth_js/generate_witness.js "
-        f"{COMPOSITE_DIR}/composite_auth_js/composite_auth.wasm "
-        f"{COMPOSITE_DIR}/input.json {COMPOSITE_DIR}/witness.wtns")
-    witness_ms = (time.perf_counter() - t_wit) * 1000
 
-    # (c) proof generation - call the in-process prover, read its REAL timing
-    result = subprocess.run(
-        f"node demo_prove.js "
-        f"{COMPOSITE_DIR}/composite_auth_0001.zkey "
-        f"{COMPOSITE_DIR}/witness.wtns "
-        f"{COMPOSITE_DIR}/proof.json {COMPOSITE_DIR}/public.json",
-        shell=True, capture_output=True, text=True, check=True
-    )
-    prove_ms = None
-    for line in result.stdout.splitlines():
-        if line.startswith("PROVE_MS:"):
-            prove_ms = float(line.split(":")[1])
+def build_revocation(cred_id):
+    """
+    Device builds its non-revocation proof from the published list.
+    """
 
-    total_ms = input_ms + witness_ms + prove_ms
+    if sh(f"node {REV_DIR}/make_revocation_input.js {cred_id}").returncode != 0:
+        return None   # the credential is on the revoked list
+    return witness_and_prove(REV_DIR, "merkle_nonmembership")
 
-    print("\nTiming breakdown:")
-    print(f"  input / commitments : {input_ms:7.0f} ms  (one-time enrollment; includes Node startup)")
-    print(f"  witness generation  : {witness_ms:7.0f} ms  (includes Node startup)")
-    print(f"  proof generation    : {prove_ms:7.0f} ms  (pure Groth16, measured in-process)")
-    print(f"  ---------------------------------")
-    print(f"  total               : {total_ms:7.0f} ms")
 
-    # --- Step 3: show the request carries NO secrets ---
-    with open(f"{COMPOSITE_DIR}/proof.json") as f:
+def load(folder):
+    with open(f"{folder}/proof.json") as f:
         proof = json.load(f)
-    with open(f"{COMPOSITE_DIR}/public.json") as f:
+
+    with open(f"{folder}/public.json") as f:
         public_signals = json.load(f)
 
-    print("\nSending to verifier. The request contains ONLY:")
-    print("  - the cryptographic proof")
-    print("  - public signals (commitments and thresholds)")
-    print("None of the private attributes above are transmitted.")
+    return {"proof": proof, "public_signals": public_signals}
 
-    # --- Step 4: POST to verifier, show decision ---
-    body = {"proof": proof, "public_signals": public_signals}
-    response = requests.post(VERIFIER_URL, json=body)
-    decision = response.json()["decision"]
 
-    print("\n>>> VERIFIER DECISION:", decision.upper())
+def send():
+    """
+    Sends both proofs (and nothing else) to the verifier.
+    """
+    body = {"auth": load(AUTH_DIR), "revocation": load(REV_DIR)}
+    return requests.post(VERIFIER_URL, json=body).json()
 
+
+def show_timing(label, timing):
+    witness_ms, prove_ms = timing
+    print(f"  {label:<22} witness {witness_ms:6.0f} ms (incl. Node startup)"
+          f" | proof {prove_ms:5.0f} ms (in-process)")
+
+
+def show_decision(res):
+    line = f">>> VERIFIER DECISION: {res['decision'].upper()}"
+    if "reason" in res:
+        line += f"  ({res['reason']})"
+    print(line)
+
+
+def show_attributes():
+    with open(f"{AUTH_DIR}/input.json") as f:
+        a = json.load(f)
+    print("Device attributes (PRIVATE - never leave the device):")
+    print(f"  credential ID      : {a['credentialId']}")
+    print(f"  trust score        : {a['trustScore']}  (policy requires >= {a['trustThreshold']})")
+    print(f"  clearance level    : {a['clearanceLevel']}   (policy requires >= {a['requiredClearance']})")
+    print(f"  credential secret, device fingerprint: hidden inside commitments")
+
+
+# ---------------- scenarios ----------------
+
+def scenario_valid():
+    banner("SCENARIO 1: Compliant, non-revoked device -> expected ALLOW")
+    auth = build_auth(50, 85)
+    show_attributes()
+    rev = build_revocation(50)
+    print("\nProofs generated:")
+    show_timing("authentication", auth)
+    show_timing("non-revocation", rev)
+    print("\nRequest contains only two proofs and their public signals.")
+    print("No attribute values or credential ID are transmitted.")
+    show_decision(send())
 
 
 def scenario_low_trust():
-    banner("SCENARIO 2: Non-compliant device (low trust) -> expected DENY")
+    banner("SCENARIO 2: Trust score below policy -> stopped at the device")
+    result = build_auth(50, 50)
+    show_attributes()
+    if result is None:
+        print("\n>>> The device cannot prove trust >= 70 with a score of 50.")
+        print(">>> No valid proof exists, so there is nothing to send. ACCESS DENIED.")
+    else:
+        print(">>> Unexpected: a proof was produced")
 
-    # generate a low-trust input (trust score 50, below threshold 70)
-    run(f"node {COMPOSITE_DIR}/make_composite_input_lowtrust.js")
 
-    with open(f"{COMPOSITE_DIR}/input.json") as f:
-        attrs = json.load(f)
+def scenario_revoked():
+    banner("SCENARIO 3: Revoked credential (ID 55) -> stopped at the device")
+    if build_revocation(55) is None:
+        print(">>> Credential 55 is on the published revoked list.")
+        print(">>> It sits on a leaf, not in a gap, so no non-revocation proof exists.")
+        print(">>> ACCESS DENIED.")
+    else:
+        print(">>> Unexpected: a proof was produced")
 
-    print("\nDevice attributes (PRIVATE):")
-    print(f"  trust score       : {attrs['trustScore']}    (policy threshold: {attrs['trustThreshold']})")
-    print("  (trust score is BELOW the required threshold)")
 
-    print("\nAttempting to generate composite proof...")
-    try:
-        run(f"node {COMPOSITE_DIR}/composite_auth_js/generate_witness.js "
-            f"{COMPOSITE_DIR}/composite_auth_js/composite_auth.wasm "
-            f"{COMPOSITE_DIR}/input.json {COMPOSITE_DIR}/witness.wtns")
-        # if we reach here, something is wrong — proof should NOT generate
-        print(">>> Unexpected: proof generated (should have failed)")
-    except subprocess.CalledProcessError:
-        print(">>> Proof generation FAILED as expected:")
-        print(">>> The device cannot prove trust >= 70 when its actual score is 50.")
-        print(">>> ACCESS DENIED - no valid proof can be produced.")
+def scenario_mismatched():
+    banner("SCENARIO 4: Proofs for different credentials -> rejected by verifier")
+    build_auth(50, 85)
+    build_revocation(65)
+    print("Authentication proof: credential 50. Revocation proof: credential 65.")
+    print("Each proof is valid on its own, but they describe different credentials.")
+    show_decision(send())
+
+
+def scenario_live_revocation():
+    banner("SCENARIO 5: Live revocation of credential 50")
+    build_auth(50, 85)
+    build_revocation(50)
+    print("Before revocation:")
+    show_decision(send())
+
+    print("\nAuthority revokes credential 50 and publishes a new root...")
+    sh(f"node {REV_DIR}/revoke.js add 50")
+    print("Device resends its existing proofs:")
+    show_decision(send())
+
+    print("\nDevice tries to build a fresh non-revocation proof...")
+    if build_revocation(50) is None:
+        print(">>> It cannot: credential 50 is now a leaf on the revoked list.")
+
+
+def restore():
+    """
+    Return everything to the valid baseline (credential 50 not revoked).
+    """
+    sh(f"node {REV_DIR}/revoke.js remove 50")
+    build_auth(50, 85)
+    build_revocation(50)
 
 
 if __name__ == "__main__":
     banner("Zero Trust NIZKP Authentication - Live Demo")
-    print("Ensure the verifier is running: uvicorn api.verifier.main:app --reload")
-    scenario_valid()
+    try:
+        requests.get(VERIFIER_URL.replace("/verify", "/docs"), timeout=2)
+    except requests.exceptions.ConnectionError:
+        print("Verifier not running. Start it with: uvicorn api.verifier.main:app --reload")
+        raise SystemExit(1)
+
+    try:
+        scenario_valid()
+        scenario_low_trust()
+        scenario_revoked()
+        scenario_mismatched()
+        scenario_live_revocation()
+    finally:
+        restore()
+        print("\nSystem restored to the valid baseline.")
