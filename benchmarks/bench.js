@@ -8,6 +8,9 @@ const snarkjs = require("snarkjs");
 const fs = require("fs");
 const circuits = require("./circuits.js");
 
+const path = require("path");
+const FAST = process.argv.includes("--fast-witness");
+const VARIANT = FAST ? `${process.argv[2]}_fastwitness` : process.argv[2];
 
 const RUNS = 100;
 
@@ -45,16 +48,34 @@ async function main() {
     const input = JSON.parse(fs.readFileSync(cfg.input, "utf8"));
     const vKey = JSON.parse(fs.readFileSync(cfg.vkey, "utf8"));
 
+    // load circom's witness calculator once (only for the fast variant)
+    let wc = null;
+    let loadMs = null;
+    if (FAST) {
+        const tLoad = performance.now();
+        const builder = require(path.resolve(path.dirname(cfg.wasm), "witness_calculator.js"));
+        wc = await builder(fs.readFileSync(cfg.wasm));
+        loadMs = performance.now() - tLoad;
+        console.log(`Witness calculator loaded once in ${loadMs.toFixed(1)} ms`);
+    }
+
+    // returns something groth16.prove can read: an in-memory witness, or a file path
+    async function makeWitness() {
+        if (FAST) return { type: "mem", data: await wc.calculateWTNSBin(input, 0) };
+        await snarkjs.wtns.calculate(input, cfg.wasm, "temp.wtns");
+        return "temp.wtns";
+    }
+
     const witnessTimes = [];
     const proveTimes = [];
     const verifyTimes = [];
 
     // --- warm-up (discarded): JIT, file caching, key loading, worker threads ---
     const WARMUP = 5;
-    console.log(`Warming up (${name}, ${WARMUP} runs)...`);
+    console.log(`Warming up (${VARIANT}, ${WARMUP} runs)...`);
     for (let w = 0; w < WARMUP; w++) {
-        await snarkjs.wtns.calculate(input, cfg.wasm, "temp.wtns");
-        const warm = await snarkjs.groth16.prove(cfg.zkey, "temp.wtns");
+        const wtns = await makeWitness();                                   // CHANGED
+        const warm = await snarkjs.groth16.prove(cfg.zkey, wtns);           // CHANGED
         if (!(await snarkjs.groth16.verify(vKey, warm.publicSignals, warm.proof))) {
             throw new Error("Warm-up proof failed to verify — keys and circuit are out of sync. Rebuild this circuit.");
         }
@@ -64,11 +85,11 @@ async function main() {
     console.log(`Running ${RUNS} timed runs...`);
     for (let i = 0; i < RUNS; i++) {
         const t0 = performance.now();
-        await snarkjs.wtns.calculate(input, cfg.wasm, "temp.wtns");
+        const wtns = await makeWitness();                                   // CHANGED
         witnessTimes.push(performance.now() - t0);
 
         const t1 = performance.now();
-        const { proof, publicSignals } = await snarkjs.groth16.prove(cfg.zkey, "temp.wtns");
+        const { proof, publicSignals } = await snarkjs.groth16.prove(cfg.zkey, wtns);   // CHANGED
         proveTimes.push(performance.now() - t1);
 
         const t2 = performance.now();
@@ -87,6 +108,8 @@ async function main() {
         witness: summarise(witnessTimes),
         proof: summarise(proveTimes),
         verify: summarise(verifyTimes),
+        variant: FAST ? "fast-witness" : "standard",
+        calculator_load_ms: loadMs === null ? null : Number(loadMs.toFixed(2)),
     };
 
     console.log(`\n${name} (ms, n=${RUNS})`);
@@ -97,9 +120,9 @@ async function main() {
     // a timestamped copy of every run, plus the latest result
     const stamp = results.date.replace(/[:.]/g, "-");
     fs.mkdirSync("results/history", { recursive: true });
-    fs.writeFileSync(`results/history/${name}_${stamp}.json`, JSON.stringify(results, null, 2));
-    fs.writeFileSync(`results/${name}.json`, JSON.stringify(results, null, 2));
-    console.log(`\nSaved results/${name}.json and results/history/${name}_${stamp}.json`);
+    fs.writeFileSync(`results/history/${VARIANT}_${stamp}.json`, JSON.stringify(results, null, 2));
+    fs.writeFileSync(`results/${VARIANT}.json`, JSON.stringify(results, null, 2));
+    console.log(`\nSaved results/${VARIANT}.json and results/history/${VARIANT}_${stamp}.json`);
 
     process.exit(0);
 }
