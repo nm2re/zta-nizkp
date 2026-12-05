@@ -12,6 +12,7 @@ Order of Execution:
 """
 
 import json
+import httpx
 import subprocess
 import tempfile
 from pathlib import Path
@@ -42,6 +43,8 @@ AUTH_THRESHOLD_INDEX = 1
 AUTH_DEVICE_INDEX = 2
 AUTH_CLEARANCE_INDEX = 3
 
+WORKER_URL = "http://127.0.0.1:8001/verify"
+client = httpx.AsyncClient(timeout=5)
 
 
 def load_policy():
@@ -52,24 +55,18 @@ def load_policy():
         return json.load(f)
 
 
-def verify_proof(vkey, proof, public_signals):
+async def verify_proof(circuit, proof, public_signals):
     """
     Verifies one Groth16 proof in its own temporary folder.
     Returns True if snarkjs accepts it, otherwise False.
     """
-    with tempfile.TemporaryDirectory() as tmp:
-        proof_path = Path(tmp) / "proof.json"
-        public_path = Path(tmp) / "public.json"
-
-        with open(proof_path, "w") as f:
-            json.dump(proof, f)
-
-        with open(public_path, "w") as f:
-            json.dump(public_signals, f)
-
-        result = subprocess.run(f'snarkjs groth16 verify "{vkey}" "{public_path}" "{proof_path}"',shell=True, capture_output=True, text=True)
-
-    return result.returncode == 0
+    try:
+        r = await client.post(WORKER_URL, json={
+            "circuit": circuit, "proof": proof, "public_signals": public_signals,
+        })
+        return r.status_code == 200 and r.json().get("valid") is True
+    except httpx.HTTPError:
+        return False
 
 
 def trusted_root():
@@ -99,7 +96,7 @@ async def verify(data: dict):
     auth = data["auth"]
     rev = data["revocation"]
 
-    if not verify_proof(AUTH_VKEY, auth["proof"], auth["public_signals"]):
+    if not await verify_proof("auth", auth["proof"], auth["public_signals"]):
         return {"decision": "deny", "reason": "invalid authentication proof"}
 
 
@@ -117,7 +114,7 @@ async def verify(data: dict):
     if s[AUTH_COMMITMENT_INDEX] not in policy["enrolled_credentials"]:
         return {"decision": "deny", "reason": "credential not enrolled"}
 
-    if not verify_proof(REV_VKEY, rev["proof"], rev["public_signals"]):
+    if not await verify_proof("revocation", rev["proof"], rev["public_signals"]):
         return {"decision": "deny", "reason": "invalid revocation proof"}
 
     if s[AUTH_COMMITMENT_INDEX] != rev["public_signals"][REV_COMMITMENT_INDEX]:
