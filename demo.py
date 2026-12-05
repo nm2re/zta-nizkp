@@ -31,31 +31,40 @@ def banner(text):
     print("=" * 60)
 
 
-def witness_and_prove(folder, name):
+def witness_and_prove(folder, name, quiet=False):
     """
     Builds the witness and proof for one circuit.
     Returns (witness_ms, prove_ms), or None if the claim cannot be proven.
+
+    quiet=True --> Hides error output (failures during the demo)
     """
     t0 = time.perf_counter()
-    r = sh(f"node {folder}/{name}_js/generate_witness.js" f"{folder}/{name}_js/{name}.wasm {folder}/input.json {folder}/witness.wtns")
+    r = sh(f"node {folder}/{name}_js/generate_witness.js "
+           f"{folder}/{name}_js/{name}.wasm {folder}/input.json {folder}/witness.wtns")
     witness_ms = (time.perf_counter() - t0) * 1000
-    if r.returncode != 0: return None
+    if r.returncode != 0:
+        if not quiet:
+            print(f"[witness failed for {name}]\n{r.stderr.strip()}")
+        return None
 
-    r = sh(f"node demo_prove.js {folder}/{name}_0001.zkey {folder}/witness.wtns" f"{folder}/proof.json {folder}/public.json")
-    if r.returncode != 0: return None
-
+    r = sh(f"node demo_prove.js {folder}/{name}_0001.zkey {folder}/witness.wtns "
+           f"{folder}/proof.json {folder}/public.json")
+    if r.returncode != 0:
+        if not quiet:
+            print(f"[proving failed for {name}]\n{r.stderr.strip()}")
+        return None
     prove_ms = next(float(line.split(":")[1])
                     for line in r.stdout.splitlines() if line.startswith("PROVE_MS:"))
     return witness_ms, prove_ms
 
 
-def build_auth(cred_id, trust):
+def build_auth(cred_id, trust, quiet=False):
     """
     Device builds its composite authentication proof.
     """
 
     sh(f"node {AUTH_DIR}/make_composite_input.js {cred_id} {trust}")
-    return witness_and_prove(AUTH_DIR, "composite_auth")
+    return witness_and_prove(AUTH_DIR, "composite_auth", quiet)
 
 
 def build_revocation(cred_id):
@@ -87,9 +96,11 @@ def send():
 
 
 def show_timing(label, timing):
+    if timing is None:
+        print(f"  {label:<22} FAILED - see error above")
+        return
     witness_ms, prove_ms = timing
-    print(f"  {label:<22} witness {witness_ms:6.0f} ms (incl. Node startup)"
-          f" | proof {prove_ms:5.0f} ms (in-process)")
+    print(f"{label:<22} witness {witness_ms:6.0f} ms (incl. Node startup) | proof {prove_ms:5.0f} ms (in-process)")
 
 
 def show_decision(res):
@@ -111,22 +122,31 @@ def show_attributes():
 
 # ---------------- scenarios ----------------
 
+
+# SCENARIO 1
 def scenario_valid():
     banner("SCENARIO 1: Compliant, non-revoked device -> expected ALLOW")
     auth = build_auth(50, 85)
     show_attributes()
     rev = build_revocation(50)
+
+    if auth is None or rev is None:
+        print(">>> Proof generation failed - nothing sent.")
+        return
     print("\nProofs generated:")
+
     show_timing("authentication", auth)
     show_timing("non-revocation", rev)
+
     print("\nRequest contains only two proofs and their public signals.")
     print("No attribute values or credential ID are transmitted.")
+
     show_decision(send())
 
-
+# SCENARIO 2
 def scenario_low_trust():
     banner("SCENARIO 2: Trust score below policy -> stopped at the device")
-    result = build_auth(50, 50)
+    result = build_auth(50, 50, quiet=True)
     show_attributes()
     if result is None:
         print("\n>>> The device cannot prove trust >= 70 with a score of 50.")
@@ -149,6 +169,10 @@ def scenario_mismatched():
     banner("SCENARIO 4: Proofs for different credentials -> rejected by verifier")
     build_auth(50, 85)
     build_revocation(65)
+
+    if build_auth(50, 85) is None or build_revocation(65) is None:
+        print(">>> Proof generation failed - nothing sent.")
+        return
     print("Authentication proof: credential 50. Revocation proof: credential 65.")
     print("Each proof is valid on its own, but they describe different credentials.")
     show_decision(send())
@@ -156,8 +180,9 @@ def scenario_mismatched():
 
 def scenario_live_revocation():
     banner("SCENARIO 5: Live revocation of credential 50")
-    build_auth(50, 85)
-    build_revocation(50)
+    if build_auth(50, 85) is None or build_revocation(50) is None:
+        print(">>> Proof generation failed - nothing sent.")
+        return
     print("Before revocation:")
     show_decision(send())
 
@@ -169,6 +194,45 @@ def scenario_live_revocation():
     print("\nDevice tries to build a fresh non-revocation proof...")
     if build_revocation(50) is None:
         print(">>> It cannot: credential 50 is now a leaf on the revoked list.")
+
+    print("\nAuthority restores credential 50 for the next scenario...")
+    sh(f"node {REV_DIR}/revoke.js remove 50")
+
+
+
+def scenario_forged_policy():
+    """
+    When a device tries to rewrite the policy threshold to get verified
+    """
+    banner("SCENARIO 6: Device rewrites the policy threshold -> rejected by verifier")
+
+    # generate the input only (no proof yet): trust score 50, threshold 70
+    sh(f"node {AUTH_DIR}/make_composite_input.js 50 50")
+
+    # device tampers with its own input by lowering threshold to 40
+
+    with open(f"{AUTH_DIR}/input.json") as f:
+        forged = json.load(f)
+    forged["trustThreshold"] = "40"
+    with open(f"{AUTH_DIR}/input.json", "w") as f:
+        json.dump(forged, f, indent=2)
+
+    show_attributes()
+
+    # prove the forged input, and build the revocation proof
+    auth = witness_and_prove(AUTH_DIR, "composite_auth")
+    rev = build_revocation(50)
+    if auth is None or rev is None:
+        print(">>> Proof generation failed - nothing sent.")
+        return
+
+    print("\nProofs generated:")
+    show_timing("authentication", auth)
+    show_timing("non-revocation", rev)
+
+    print("\nThe proof is mathematically valid: trust 50 >= threshold 40.")
+    print("But the policy requires 70, and the threshold is a public signal the verifier can read.")
+    show_decision(send())
 
 
 def restore():
@@ -194,6 +258,7 @@ if __name__ == "__main__":
         scenario_revoked()
         scenario_mismatched()
         scenario_live_revocation()
+        scenario_forged_policy()
     finally:
         restore()
         print("\nSystem restored to the valid baseline.")
