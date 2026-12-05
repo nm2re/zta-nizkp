@@ -13,7 +13,7 @@ if len(sys.argv) < 3:
 # initial/initial.circom
 folder = sys.argv[1] # this is the folder [e.g initial]
 name = sys.argv[2] # circuit name [e.g initial.circom]
-prove_only = sys.argv[3] # for --prove-only flag
+prove_only = "--prove-only" in sys.argv # for --prove-only flag
 
 path = f"{folder}/{name}"
 PTAU = "pot14_final.ptau"
@@ -38,26 +38,26 @@ def run(cmd, label):
 
 
 
-    if prove_only:
-        # keys must already exist from one of the earlier builds
+if prove_only:
+    # keys must already exist from one of the earlier builds
 
-        if not os.path.exists(f"{path}_0001.zkey"):
-            print(f"[FAILED] {path}_0001.zkey not found. Run a full build first (without --prove-only)")
-            sys.exit(1)
+    if not os.path.exists(f"{path}_0001.zkey"):
+        print(f"[FAILED] {path}_0001.zkey not found. Run a full build first (without --prove-only)")
+        sys.exit(1)
 
-    else:
-        os.makedirs(folder, exist_ok=True)
-        run(f"circom {path}.circom --r1cs --wasm --sym -o {folder} -l ../node_modules",
-            f"Compiling {path}.circom")
-        run(f"snarkjs groth16 setup {path}.r1cs {PTAU} {path}_0000.zkey",
-            "Groth16 setup")
+else:
+    os.makedirs(folder, exist_ok=True)
+    run(f"circom {path}.circom --r1cs --wasm --sym -o {folder} -l ../node_modules",
+        f"Compiling {path}.circom")
+    run(f"snarkjs groth16 setup {path}.r1cs {PTAU} {path}_0000.zkey",
+        "Groth16 setup")
 
-        # random entropy for the contribution, so there is no interactive prompt
-        entropy = secrets.token_hex(32)
-        run(f'snarkjs zkey contribute {path}_0000.zkey {path}_0001.zkey --name="1st" -e="{entropy}"',
-            "Contributing to zkey")
-        run(f"snarkjs zkey export verificationkey {path}_0001.zkey {folder}/verification_key.json",
-            "Exporting verification key")
+    # random entropy for the contribution, so there is no interactive prompt
+    entropy = secrets.token_hex(32)
+    run(f'snarkjs zkey contribute {path}_0000.zkey {path}_0001.zkey --name="1st" -e="{entropy}"',
+        "Contributing to zkey")
+    run(f"snarkjs zkey export verificationkey {path}_0001.zkey {folder}/verification_key.json",
+        "Exporting verification key")
 
 run(f"node {path}_js/generate_witness.js {path}_js/{name}.wasm "
     f"{folder}/input.json {folder}/witness.wtns",
