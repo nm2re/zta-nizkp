@@ -27,16 +27,25 @@ template CompositeAuth() {
 
 
 
+
     // Attribute 2: Trust score check against the threshold
+    signal input trustScore;  // private
+    signal input trustThreshold; // public - pinned by the verifier's policy
 
-    signal input trustScore;
-    signal input trustThreshold;
+    // Private score must fit in 8 bits (0 - 255) so the 8 - bit comparator is exact
+    component trustBits = Num2Bits(8);
+    trustBits.in <== trustScore;
 
-    component trustGte = GreaterEqThan(32);
+    component trustGte = GreaterEqThan(8);
     trustGte.in[0] <== trustScore;
     trustGte.in[1] <== trustThreshold;
 
     trustGte.out === 1;
+
+
+
+
+
 
     // Attribute 3: Device posture matching
 
@@ -47,13 +56,23 @@ template CompositeAuth() {
     devHash.inputs[0] <== deviceSecret;
     deviceCommitment === devHash.out;
 
+
+
+
+
+
+
+
     // Attribute 4: Clearable level >= Required (OPTIONAL)
     // Subject to be dropped if its not contributing much and affecting latency
 
     signal input clearanceLevel;
     signal input requiredClearance;
 
-    component clearGte = GreaterEqThan(32);
+    component clearanceBits = Num2Bits(8);
+    clearanceBits.in <== clearanceLevel;
+
+    component clearGte = GreaterEqThan(8);
     clearGte.in[0] <== clearanceLevel;
     clearGte.in[1] <== requiredClearance;
 
