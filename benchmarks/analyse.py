@@ -15,6 +15,11 @@ VERIFY_MARGIN = 1.2   # exclude runs whose verify median is >20% above that circ
 HISTORY = Path(__file__).parent / "results" / "history"
 SUMMARY_FILE = Path(__file__).parent / "results" / "summary.json"
 
+# Full auth constants
+
+AUTH_SESSION_START = "2026-12-06T00:00:00"
+AUTH_STAGES = ["witness", "proof", "request", "total"]
+
 # Only use runs from the controlled session (after switching to Best performance)
 SESSION_START = "2026-12-05T03:43:00"
 CIRCUITS = ["threshold", "poseidon", "composite", "revocation"]
@@ -38,6 +43,17 @@ def verify_baselines(circuit):
             p50s.append(data["verify"]["p50"])
     return float(np.median(p50s))
 
+
+def load_authorization_runs():
+    """
+    Every combined authorization benchmark file from its session
+    """
+    runs = []
+    for f in sorted(HISTORY.glob("authorization_*.json")):
+        data = json.loads(f.read_text())
+        if data["date"] >= AUTH_SESSION_START:
+            runs.append(data)
+    return runs
 
 def load_runs(circuit, variant):
     """
@@ -155,6 +171,25 @@ for variant in VARIANTS:
         print(f"    {k:<22} {x:5.1f}%")
 summary["composite_within_budget_pct"] = budget
 
+# Combined authorization: device proves fresh, verifier decides, timed as one run
+auth_runs = load_authorization_runs()
+if auth_runs:
+    summary["authorization"] = {"runs": len(auth_runs)}
+    print(f"\n==================== AUTHORIZATION (end to end) ====================")
+    print(f"  {'stage':<10}{'n':>5}{'median':>9}{'mean':>9}{'sd':>8}{'p95':>9}{'p99':>9}   set medians")
+    for s in AUTH_STAGES:
+        per_run = [np.array(r[s]["raw"]) for r in auth_runs]
+        values = np.concatenate(per_run)
+        row = describe(values)
+        row["set_medians"] = [describe(v)["median"] for v in per_run]
+        summary["authorization"][s] = row
+        print(f"  {s:<10}{row['n']:>5}{row['median']:>9}{row['mean']:>9}{row['sd']:>8}"
+              f"{row['p95']:>9}{row['p99']:>9}   {row['set_medians']}")
+
+    total = np.concatenate([np.array(r["total"]["raw"]) for r in auth_runs])
+    summary["authorization"]["within_budget_pct"] = within_budget(total)
+    summary["authorization"]["within_budget_per_run"] = [r["within_budget_pct"] for r in auth_runs]
+    print(f"  within {BUDGET_MS} ms: {within_budget(total)}% overall, per run {summary['authorization']['within_budget_per_run']}")
 
 # Significance tests
 # 1. Does proving time differ between circuits?
