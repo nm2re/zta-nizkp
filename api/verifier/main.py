@@ -1,27 +1,32 @@
 """
 Zero Trust Decision Endpoint
 
-The Device will send its proof instead of its secrets.
+The device sends proofs instead of its secrets.
 
 Order of Execution:
 
--> Pulls proof and public signals out of the incoming request
--> Writes to temp files
--> Runs snarkjs to verify the proof against the verification key
--> Returns "allow" or "deny" accordingly
+-> Validates the request shape (models.py)
+-> Asks the verify worker to check the authentication proof
+-> Checks the proof's public signals against the access policy
+-> Asks the worker to check the revocation proof
+-> Checks both proofs refer to the same credential and the trusted root
+-> Returns "allow" or "deny" with a reason
 """
 
 import json
 import httpx
-from fastapi import FastAPI
+from fastapi import FastAPI, APIRouter
 from config import Config
 from .models import VerifyRequest
 from .settings import Settings
 
+from fastapi.responses import RedirectResponse
+from fastapi.staticfiles import StaticFiles
 
 
-app = FastAPI(docs_url=None if Settings.PUBLIC else "/docs", redoc_url=None, openapi_url=None if Settings.PUBLIC else "/openapi.json")
-VKEY = Config.VKEY
+
+app = FastAPI(docs_url=None if Settings.PUBLIC else f"{Settings.BASE_PATH}/docs", redoc_url=None, openapi_url=None if Settings.PUBLIC else f"{Settings.BASE_PATH}/openapi.json")
+api = APIRouter(prefix=f"{Settings.BASE_PATH}/api")
 
 client = httpx.AsyncClient(timeout=5)
 
@@ -33,11 +38,11 @@ def load_policy():
     with open(Settings.POLICY_FILE) as f:
         return json.load(f)
 
-
 async def verify_proof(circuit, proof, public_signals):
     """
-    Verifies one Groth16 proof in its own temporary folder.
-    Returns True if snarkjs accepts it, otherwise False.
+    Asks the verify worker to check one proof.
+    Returns True only if the worker confirms it is valid.
+    Any error or unreachable worker counts as invalid (fail closed).
     """
     try:
         r = await client.post(Settings.WORKER_URL, json={
@@ -54,22 +59,21 @@ def trusted_root():
         return json.load(f)["root"]
 
 
-@app.post("/verify")
+# --------------------- API ENDPOINTS --------------------------
+
+
+@api.post("/verify")
 async def verify(data: VerifyRequest):
     """
-    This function basically replies with allow or deny based on the proof it receives.
-    It writes the proof + public signals to temp files and verifies time against the verification key
-    (Update) Each request gets its own temporary folder so that simultaneous requests cannot overwrite each other's file.
-
-    Folder and file are deleted automatically once the request is done
+    Replies allow or deny for a request containing an authentication proof
+    and a revocation proof. Proof checking is done by the verify worker.
 
     ONLY ALLOW ACCESS IF THE FOLLOWING IS ACHIEVED:
     - Composite Authentication is VALID
-    - Proves CURRENT Policy
+    - Proves CURRENT Policy (threshold, clearance, known device, enrolled credential)
     - Revocation Proof is VALID
     - Both proofs have the SAME credential commitment
     - Revocation Proof uses currently TRUSTED root
-
     """
 
     auth = data.auth
@@ -108,3 +112,33 @@ async def verify(data: VerifyRequest):
         return {"decision": "deny", "reason": "stale or untrusted revocation root"}
 
     return {"decision": "allow"}
+
+
+@api.get("/revocation")
+async def revocation():
+    """
+    Published revocation data the browser needs to build its non-revocation proof
+    """
+    revoked = json.loads(Settings.REVOKED_LIST_FILE.read_text())["revoked"]
+    return {"revoked": revoked, "root": trusted_root()}
+
+@api.get("/health")
+async def health():
+    """
+    Lets clients check the verifier is up, without sending a proof
+    """
+    return {"status": "ok"}
+
+
+app.include_router(api)
+
+@app.get(Settings.BASE_PATH, include_in_schema=False)
+async def base_redirect():
+    """
+    /zero-proof -> /zero-proof/ so the page's relative links resolve correctly
+    """
+    return RedirectResponse(f"{Settings.BASE_PATH}/")
+
+
+# the demo page and circuit files; must stay LAST so API routes match first
+app.mount(Settings.BASE_PATH, StaticFiles(directory=Settings.WEB_DIR, html=True), name="web")

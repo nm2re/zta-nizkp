@@ -4,6 +4,9 @@ from config import Config
 
 
 class Settings:
+
+    # Base Path
+    BASE_PATH = os.getenv("ZP_BASE_PATH", "/zero-proof")
     # Environment
     PUBLIC = os.getenv("ZP_PUBLIC") == "1"   # hides API docs when public
     WORKER_URL = os.getenv("ZP_WORKER_URL", "http://127.0.0.1:8001/verify")
