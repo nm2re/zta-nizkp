@@ -10,7 +10,6 @@ const fs = require("fs");
 const path = require("path");
 const snarkjs = require("snarkjs");
 
-const PORT = 8001;
 const MAX_BODY = 64 * 1024;   // proofs are a few KB; reject anything much larger
 const CIRCUITS = path.join(__dirname, "..", "..", "circuits");
 
