@@ -6,6 +6,8 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 
+# a resource name: lowercase words joined by hyphens, bounded length
+ResourceName = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z-]{0,31}$")]
 # A field element: decimal digits only, bounded length (BN254 values are ~77 digits)
 FieldElement = Annotated[str, StringConstraints(pattern=r"^\d{1,80}$")]
 
@@ -37,5 +39,6 @@ class VerifyRequest(BaseModel):
     The full request: authentication proof and revocation proof
     """
     model_config = ConfigDict(extra="forbid")
+    resource: ResourceName
     auth: ProofBundle
     revocation: ProofBundle

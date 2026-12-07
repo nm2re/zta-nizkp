@@ -70,7 +70,8 @@ async def verify(data: VerifyRequest):
 
     ONLY ALLOW ACCESS IF THE FOLLOWING IS ACHIEVED:
     - Composite Authentication is VALID
-    - Proves CURRENT Policy (threshold, clearance, known device, enrolled credential)
+    - Proves CURRENT Policy: the trust threshold, and the tier the server assigns
+      to the requested resource; known device; enrolled credential
     - Revocation Proof is VALID
     - Both proofs have the SAME credential commitment
     - Revocation Proof uses currently TRUSTED root
@@ -83,17 +84,25 @@ async def verify(data: VerifyRequest):
     if len(auth.public_signals) != Settings.AUTH_SIGNALS or len(rev.public_signals) != Settings.REV_SIGNALS:
         return {"decision": "deny", "reason": "unexpected number of public signals"}
 
-    if not await verify_proof("auth", auth.proof.model_dump(), auth.public_signals):
-        return {"decision": "deny", "reason": "invalid authentication proof"}
 
 
 
     policy = load_policy()
 
+
+    # the server decides the required tier from the resource; the device never chooses it
+    required = policy["resources"].get(data.resource)
+    if required is None:
+        return {"decision": "deny", "reason": "unknown resource"}
+
+
+    if not await verify_proof("auth", auth.proof.model_dump(), auth.public_signals):
+        return {"decision": "deny", "reason": "invalid authentication proof"}
+
     s = auth.public_signals
 
     if (s[Settings.AUTH_THRESHOLD_INDEX] != policy["trust_threshold"]
-            or s[Settings.AUTH_CLEARANCE_INDEX] != policy["required_clearance"]):
+            or s[Settings.AUTH_CLEARANCE_INDEX] != str(required)):
         return {"decision": "deny", "reason": "proof does not use the current access policy"}
 
     if s[Settings.AUTH_DEVICE_INDEX] not in policy["known_good_devices"]:
@@ -128,6 +137,14 @@ async def health():
     Lets clients check the verifier is up, without sending a proof
     """
     return {"status": "ok"}
+
+@api.get("/policy")
+async def public_policy():
+    """
+    The public part of the access policy: the threshold and each resource's tier, never the enrolled lists
+    """
+    policy = load_policy()
+    return {"trust_threshold": policy["trust_threshold"], "resources": policy["resources"]}
 
 
 app.include_router(api)
