@@ -14,7 +14,7 @@ import requests
 
 from config import Config
 
-VERIFIER_URL = Config.VERIFIER_URL   # 127.0.0.1, not localhost: avoids an IPv6 lookup delay on Windows
+VERIFIER_URL = Config.VERIFIER_URL
 ROOT = Path(__file__).parent.parent
 HISTORY = Path(__file__).parent / "results" / "history"
 RUNS = 100
@@ -44,6 +44,7 @@ def describe(values):
 
 label = sys.argv[1] if len(sys.argv) > 1 else "worker"
 body = {
+    "resource" : "staff-portal",
     "auth": load(ROOT / "circuits" / "composite_auth"),
     "revocation": load(ROOT / "circuits" / "revocation"),
 }
@@ -52,8 +53,7 @@ session = requests.Session()   # keeps the connection open, like a real device w
 
 def send():
     """
-    One timed request. Stops the benchmark if the decision isn't allow,
-    so a broken setup can never be recorded as a result.
+    One timed request. Stops the benchmark if the decision isn't allow
     """
     t0 = time.perf_counter()
     r = session.post(VERIFIER_URL, json=body)
@@ -73,14 +73,12 @@ times = np.array([send() for _ in range(RUNS)])
 
 stats = describe(times)
 print(f"\nend-to-end ({label}, ms, n={RUNS})")
-print(f"  median {stats['median']}  mean {stats['mean']} ± {stats['sd']}  |  "
-      f"p95 {stats['p95']}  p99 {stats['p99']}  |  min {stats['min']}  max {stats['max']}")
+print(f"  median {stats['median']}  mean {stats['mean']} ± {stats['sd']}  |  "f"p95 {stats['p95']}  p99 {stats['p99']}  |  min {stats['min']}  max {stats['max']}")
 
 date = datetime.now(timezone.utc).isoformat()
 stamp = date.replace(":", "-").replace(".", "-")
 HISTORY.mkdir(parents=True, exist_ok=True)
 out = HISTORY / f"e2e_{label}_{stamp}.json"
-out.write_text(json.dumps({"label": label, "date": date, "runs": RUNS, "warmup": WARMUP,
-                           **stats, "raw": [round(float(x), 3) for x in times]}, indent=2))
+out.write_text(json.dumps({"label": label, "date": date, "runs": RUNS, "warmup": WARMUP, **stats, "raw": [round(float(x), 3) for x in times]}, indent=2))
 
 print(f"\nSaved {out}")

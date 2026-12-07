@@ -2,9 +2,7 @@ import os
 from pathlib import Path
 from config import Config
 
-
 class Settings:
-
     # Base Path
     BASE_PATH = os.getenv("ZP_BASE_PATH", "/zero-proof")
     # Environment

@@ -19,6 +19,7 @@ from config import Config
 VERIFIER_URL = Config.VERIFIER_URL
 AUTH_DIR = "circuits/composite_auth"
 REV_DIR = "circuits/revocation"
+RESOURCE = "staff-portal"
 
 
 def sh(cmd):
@@ -93,7 +94,7 @@ def send():
     """
     Sends both proofs (and nothing else) to the verifier.
     """
-    body = {"auth": load(AUTH_DIR), "revocation": load(REV_DIR)}
+    body = {"resource": RESOURCE, "auth": load(AUTH_DIR), "revocation": load(REV_DIR)}
     r = requests.post(VERIFIER_URL, json=body)
     try:
         return r.json()

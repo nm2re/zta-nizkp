@@ -17,7 +17,7 @@ SUMMARY_FILE = Path(__file__).parent / "results" / "summary.json"
 
 # Full auth constants
 
-AUTH_SESSION_START = "2026-12-06T00:00:00"
+AUTH_SESSION_START = "2026-12-07T20:00:00"
 AUTH_STAGES = ["witness", "proof", "request", "total"]
 
 # Only use runs from the controlled session (after switching to Best performance)

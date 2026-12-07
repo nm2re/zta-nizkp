@@ -1,4 +1,9 @@
 /*
+
+////////////////////
+[LEGACY FILE]
+///////////////////
+
 Combined Authorization Benchmark for a full One timed run.
 
 -> Devices makes a full composite proof and sets with its stored revocation proof
@@ -74,13 +79,13 @@ async function main() {
         const res = await fetch(VERIFIER_URL, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ auth: { proof, public_signals: publicSignals }, revocation }),
+            body: JSON.stringify({ resource: "staff-portal", auth: { proof, public_signals: publicSignals }, revocation }),
         });
         const result = await res.json();
         const t3 = performance.now();
 
 
-        // never record a run that wasn't a genuine allow
+        // dont records runs which dont pass [ALLOW]
         if (result.decision !== "allow") {
             throw new Error(`Expected allow, got ${JSON.stringify(result)}. Restore valid inputs first.`);
         }

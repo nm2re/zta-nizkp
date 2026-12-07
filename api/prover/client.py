@@ -12,7 +12,7 @@ VERIFIER_URL = Config.VERIFIER_URL
 AUTH_DIR = Config.CIRCUIT_DIR / "composite_auth"
 REV_DIR  = Config.CIRCUIT_DIR / "revocation"
 
-
+RESOURCE = "staff-portal"
 def load(folder):
     """
     Reads one proof and its public signals from a circuit folder
@@ -32,6 +32,7 @@ def load(folder):
 # both proofs in one request
 
 body = {
+    "resource": RESOURCE,
     "auth" : load(AUTH_DIR),
     "revocation": load(REV_DIR)
 }

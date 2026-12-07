@@ -1,6 +1,9 @@
 // Measures ACTUAL proof generation latency by calling snarkjs as a library in one process
 // There wont be any per proof node startup and only actual cryptography will be measured
 
+///////////////
+// [LEGACY FILE]
+///////////////
 
 const snarkjs = require("snarkjs");
 const fs = require("fs");

@@ -1,14 +1,10 @@
-"""
-File will contain all Classes that Verifier will need in its main.py
-"""
-
 from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
-
 # a resource name: lowercase words joined by hyphens, bounded length
 ResourceName = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z-]{0,31}$")]
-# A field element: decimal digits only, bounded length (BN254 values are ~77 digits)
+
+# A field element: decimal digits only, bounded length
 FieldElement = Annotated[str, StringConstraints(pattern=r"^\d{1,80}$")]
 
 

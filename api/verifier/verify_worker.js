@@ -1,8 +1,3 @@
-/*
-Verify worker: keeps snarkjs and the verification keys loaded,
-and checks proofs on request. Listens on localhost only.
-*/
-
 const PORT = Number(process.env.ZP_WORKER_PORT || 8001);
 
 const http = require("http");
@@ -10,14 +5,15 @@ const fs = require("fs");
 const path = require("path");
 const snarkjs = require("snarkjs");
 
-const MAX_BODY = 64 * 1024;   // proofs are a few KB; reject anything much larger
+const MAX_BODY = 64 * 1024;   // rejects anyt bigger/longer
 const CIRCUITS = path.join(__dirname, "..", "..", "circuits");
 
-// loaded once at startup (restart the worker after rebuilding a circuit)
+// loaded once at startup
 const VKEYS = {
     auth: JSON.parse(fs.readFileSync(path.join(CIRCUITS, "composite_auth", "verification_key.json"), "utf8")),
     revocation: JSON.parse(fs.readFileSync(path.join(CIRCUITS, "revocation", "verification_key.json"), "utf8")),
 };
+
 
 
 

@@ -11,8 +11,6 @@ class Config:
     VERIFIER_URL = "http://127.0.0.1:8000/zero-proof/api/verify"
 
     # --- the circuit name: the ONE thing that actually repeats ---
-    # Change this single line when you move from the toy circuit
-    # to the real one, and every path below updates automatically.
     CIRCUIT_NAME = "composite_auth"
 
     # circuits folder and its main artifacts
@@ -20,9 +18,6 @@ class Config:
     CIRCUIT_PATH = CIRCUIT_DIR / CIRCUIT_NAME
     
     # -- main artifacts built from CIRCUIT_NAME
-    # f"..." is an f-string: Python drops the value of CIRCUIT_NAME
-    # into the {} slots. So "initial" becomes initial.wasm, etc.
-
     JS_DIR      = CIRCUIT_PATH / f"{CIRCUIT_NAME}_js"
     WASM        = JS_DIR / f"{CIRCUIT_NAME}.wasm"
     WITNESS_GEN = JS_DIR / "generate_witness.js"

@@ -1,4 +1,7 @@
 """
+###############
+[LEGACY FILE]
+###############
 This file is used to test how long the Zero Knowledge Proof will take.
 It will run the prove-and-verify cycle according to the config (which is RUN = 100 as default) and will report the
 typical time and slow case times

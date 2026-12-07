@@ -1,6 +1,5 @@
 """
 Copies ONLY the files the browser needs to generate proofs into web/artifacts.
-Never copies inputs, witnesses, policy or verification keys.
 Run again after rebuilding a circuit.
 """
 import shutil

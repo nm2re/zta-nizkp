@@ -1,5 +1,5 @@
 """
-Zero Trust Decision Endpoint
+Zero Trust Decision Verifier Side
 
 The device sends proofs instead of its secrets.
 
@@ -16,7 +16,6 @@ Order of Execution:
 import json
 import httpx
 from fastapi import FastAPI, APIRouter
-from config import Config
 from .models import VerifyRequest
 from .settings import Settings
 
@@ -141,7 +140,7 @@ async def health():
 @api.get("/policy")
 async def public_policy():
     """
-    The public part of the access policy: the threshold and each resource's tier, never the enrolled lists
+    The public part of the access policy -> the threshold and each resource's tier, never the enrolled lists
     """
     policy = load_policy()
     return {"trust_threshold": policy["trust_threshold"], "resources": policy["resources"]}
@@ -152,10 +151,10 @@ app.include_router(api)
 @app.get(Settings.BASE_PATH, include_in_schema=False)
 async def base_redirect():
     """
-    /zero-proof -> /zero-proof/ so the page's relative links resolve correctly
+   Simple redirect of trailing "/"
     """
     return RedirectResponse(f"{Settings.BASE_PATH}/")
 
 
-# the demo page and circuit files; must stay LAST so API routes match first
+# the demo page and circuit files -> MUST MUST MUST STAY LAST so API routes match first
 app.mount(Settings.BASE_PATH, StaticFiles(directory=Settings.WEB_DIR, html=True), name="web")
