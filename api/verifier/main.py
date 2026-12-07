@@ -13,37 +13,16 @@ Order of Execution:
 
 import json
 import httpx
-import subprocess
-import tempfile
-from pathlib import Path
 from fastapi import FastAPI
 from config import Config
+from .models import VerifyRequest
+from .settings import Settings
 
 
-app = FastAPI()
+
+app = FastAPI(docs_url=None if Settings.PUBLIC else "/docs", redoc_url=None, openapi_url=None if Settings.PUBLIC else "/openapi.json")
 VKEY = Config.VKEY
 
-# Verification keys and trusted revocation root
-
-AUTH_VKEY = Config.CIRCUIT_DIR / "composite_auth" / "verification_key.json"
-REV_VKEY  = Config.CIRCUIT_DIR / "revocation" / "verification_key.json"
-ROOT_FILE = Config.CIRCUIT_DIR / "revocation" / "revocation_root.json"
-
-# Positions inside each proof's public signals
-AUTH_COMMITMENT_INDEX = 0
-REV_COMMITMENT_INDEX  = 0
-REV_ROOT_INDEX      = 1
-
-POLICY_FILE = Path(__file__).parent / "policy.json"
-
-# composite public signals
-
-
-AUTH_THRESHOLD_INDEX = 1
-AUTH_DEVICE_INDEX = 2
-AUTH_CLEARANCE_INDEX = 3
-
-WORKER_URL = "http://127.0.0.1:8001/verify"
 client = httpx.AsyncClient(timeout=5)
 
 
@@ -51,7 +30,7 @@ def load_policy():
     """
     Reads the current access policy per request
     """
-    with open(POLICY_FILE) as f:
+    with open(Settings.POLICY_FILE) as f:
         return json.load(f)
 
 
@@ -61,22 +40,22 @@ async def verify_proof(circuit, proof, public_signals):
     Returns True if snarkjs accepts it, otherwise False.
     """
     try:
-        r = await client.post(WORKER_URL, json={
+        r = await client.post(Settings.WORKER_URL, json={
             "circuit": circuit, "proof": proof, "public_signals": public_signals,
         })
         return r.status_code == 200 and r.json().get("valid") is True
-    except httpx.HTTPError:
+    except (httpx.HTTPError, ValueError):
         return False
 
 
 def trusted_root():
     """Reads the currently published revocation root."""
-    with open(ROOT_FILE) as f:
+    with open(Settings.ROOT_FILE) as f:
         return json.load(f)["root"]
 
 
 @app.post("/verify")
-async def verify(data: dict):
+async def verify(data: VerifyRequest):
     """
     This function basically replies with allow or deny based on the proof it receives.
     It writes the proof + public signals to temp files and verifies time against the verification key
@@ -93,34 +72,39 @@ async def verify(data: dict):
 
     """
 
-    auth = data["auth"]
-    rev = data["revocation"]
+    auth = data.auth
+    rev = data.revocation
 
-    if not await verify_proof("auth", auth["proof"], auth["public_signals"]):
+    # exact number of public signals each circuit produces
+    if len(auth.public_signals) != Settings.AUTH_SIGNALS or len(rev.public_signals) != Settings.REV_SIGNALS:
+        return {"decision": "deny", "reason": "unexpected number of public signals"}
+
+    if not await verify_proof("auth", auth.proof.model_dump(), auth.public_signals):
         return {"decision": "deny", "reason": "invalid authentication proof"}
+
 
 
     policy = load_policy()
 
-    s = auth["public_signals"]
+    s = auth.public_signals
 
-    if (s[AUTH_THRESHOLD_INDEX] != policy["trust_threshold"]
-            or s[AUTH_CLEARANCE_INDEX] != policy["required_clearance"]):
+    if (s[Settings.AUTH_THRESHOLD_INDEX] != policy["trust_threshold"]
+            or s[Settings.AUTH_CLEARANCE_INDEX] != policy["required_clearance"]):
         return {"decision": "deny", "reason": "proof does not use the current access policy"}
 
-    if s[AUTH_DEVICE_INDEX] not in policy["known_good_devices"]:
+    if s[Settings.AUTH_DEVICE_INDEX] not in policy["known_good_devices"]:
         return {"decision": "deny", "reason": "device posture not recognised"}
 
-    if s[AUTH_COMMITMENT_INDEX] not in policy["enrolled_credentials"]:
+    if s[Settings.AUTH_COMMITMENT_INDEX] not in policy["enrolled_credentials"]:
         return {"decision": "deny", "reason": "credential not enrolled"}
 
-    if not await verify_proof("revocation", rev["proof"], rev["public_signals"]):
+    if not await verify_proof("revocation", rev.proof.model_dump(), rev.public_signals):
         return {"decision": "deny", "reason": "invalid revocation proof"}
 
-    if s[AUTH_COMMITMENT_INDEX] != rev["public_signals"][REV_COMMITMENT_INDEX]:
+    if s[Settings.AUTH_COMMITMENT_INDEX] != rev.public_signals[Settings.REV_COMMITMENT_INDEX]:
         return {"decision": "deny", "reason": "proofs refer to different credentials"}
 
-    if rev["public_signals"][REV_ROOT_INDEX] != trusted_root():
+    if rev.public_signals[Settings.REV_ROOT_INDEX] != trusted_root():
         return {"decision": "deny", "reason": "stale or untrusted revocation root"}
 
     return {"decision": "allow"}

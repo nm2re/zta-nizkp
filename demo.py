@@ -92,7 +92,11 @@ def send():
     Sends both proofs (and nothing else) to the verifier.
     """
     body = {"auth": load(AUTH_DIR), "revocation": load(REV_DIR)}
-    return requests.post(VERIFIER_URL, json=body).json()
+    r = requests.post(VERIFIER_URL, json=body)
+    try:
+        return r.json()
+    except ValueError:
+        return {"error": f"verifier returned status {r.status_code}: {r.text[:200]}"}
 
 
 def show_timing(label, timing):
@@ -104,6 +108,9 @@ def show_timing(label, timing):
 
 
 def show_decision(res):
+    if "decision" not in res:
+        print(f">>> UNEXPECTED VERIFIER RESPONSE: {res}")
+        return
     line = f">>> VERIFIER DECISION: {res['decision'].upper()}"
     if "reason" in res:
         line += f"  ({res['reason']})"
