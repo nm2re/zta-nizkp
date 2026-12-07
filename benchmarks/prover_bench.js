@@ -9,11 +9,12 @@ const cfg = require("../config.js");
 
 async function main() {
    // this is loaded once before
-    const input = JSON.parse(fs.readFileSync("../circuits/revocation/input.json", "utf8"));
+   //  const input = JSON.parse(fs.readFileSync("../circuits/revocation/input.json", "utf8"));
 
    // circuit artifacts.
-    const wasmPath = "../circuits/revocation/merkle_nonmembership_js/merkle_nonmembership.wasm";
-    const zkeyPath = "../circuits/revocation/merkle_nonmembership_0001.zkey";
+    const input = JSON.parse(fs.readFileSync("../circuits/composite_auth/input.json", "utf8"));
+    const wasmPath = "../circuits/composite_auth/composite_auth_js/composite_auth.wasm";
+    const zkeyPath = "../circuits/composite_auth/composite_auth_0001.zkey";
 
    const RUNS = 100;
    const times = [];
@@ -25,35 +26,75 @@ async function main() {
 
     // TIMED LOOP
 
+    const witnessTimes = [];
+    const proveTimes = [];
+
+    // warm ups
+    await snarkjs.wtns.calculate(input, wasmPath, "temp.wtns");
+    await snarkjs.groth16.prove(zkeyPath, "temp.wtns");
     console.log(`Running ${RUNS} timed proofs...`);
 
-    for (let i=0; i< RUNS; i++) {
+    // for (let i=0; i< RUNS; i++) {
+    //
+    //     const t0 = performance.now(); // start the stopwatch
+    //     await snarkjs.groth16.fullProve(input,wasmPath,zkeyPath); // proof
+    //     times.push(performance.now() - t0); // elapsed time in ms
+    // }
 
-        const t0 = performance.now(); // start the stopwatch
-        await snarkjs.groth16.fullProve(input,wasmPath,zkeyPath); // proof
-        times.push(performance.now() - t0); // elapsed time in ms
+    for (let i = 0; i < RUNS; i++) {
+        // --- time witness generation ---
+        const t0 = performance.now();
+        await snarkjs.wtns.calculate(input, wasmPath, "temp.wtns");
+        witnessTimes.push(performance.now() - t0);
+
+        // --- time proof generation ---
+        const t1 = performance.now();
+        await snarkjs.groth16.prove(zkeyPath, "temp.wtns");
+        proveTimes.push(performance.now() - t1);
     }
 
-    // STATS
-    // sort ascending so percentiles are positions in the sorted list
+    // --- stats ---
+    // Sort ascending; a percentile is the value at position (fraction * length).
+    witnessTimes.sort((a, b) => a - b);
+    proveTimes.sort((a, b) => a - b);
 
-    times.sort((a,b) => a-b);
-
-    // A percentile is "the value below which X% of runs fall".
-    // In a sorted list, that's the value at position (fraction * length).
-    function pct(p) {
-        return times[Math.floor(times.length * p)].toFixed(2);
+    function pct(data, p) {
+        return Number(data[Math.floor(data.length * p)].toFixed(2));
     }
 
+    // build a results object for printing AND saving
+    const results = {
+        circuit: name,
+        runs: RUNS,
+        witness: {
+            p50: pct(witnessTimes, 0.50),
+            p95: pct(witnessTimes, 0.95),
+            p99: pct(witnessTimes, 0.99),
+            min: Number(witnessTimes[0].toFixed(2)),
+            max: Number(witnessTimes[witnessTimes.length - 1].toFixed(2)),
+        },
+        proof: {
+            p50: pct(proveTimes, 0.50),
+            p95: pct(proveTimes, 0.95),
+            p99: pct(proveTimes, 0.99),
+            min: Number(proveTimes[0].toFixed(2)),
+            max: Number(proveTimes[proveTimes.length - 1].toFixed(2)),
+        },
+    };
+
+    // print
+    console.log(`\nWitness generation (ms, n=${RUNS})`);
+    console.log(`  p50: ${results.witness.p50}  p95: ${results.witness.p95}  p99: ${results.witness.p99}`);
     console.log(`\nProof generation (ms, n=${RUNS})`);
-    console.log(`  p50: ${pct(0.50)}`);
-    console.log(`  p95: ${pct(0.95)}`);
-    console.log(`  p99: ${pct(0.99)}`);
-    console.log(`  min: ${times[0].toFixed(2)}   max: ${times[times.length - 1].toFixed(2)}`);
+    console.log(`  p50: ${results.proof.p50}  p95: ${results.proof.p95}  p99: ${results.proof.p99}`);
 
-    // snarkjs keeps background worker threads alive; without this the script
-    // hangs instead of exiting cleanly after printing. Forces a clean exit.
+    // --- save to results/<name>.json ---
+    fs.mkdirSync("results", { recursive: true });   // make the folder if missing
+    fs.writeFileSync(`results/${name}.json`, JSON.stringify(results, null, 2));
+    console.log(`\nSaved results/${name}.json`);
+
     process.exit(0);
 }
+
 
 main();
