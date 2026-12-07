@@ -12,8 +12,9 @@ from pathlib import Path
 import numpy as np
 import requests
 
+from config import Config
 
-VERIFIER_URL = "http://127.0.0.1:8000/verify"   # 127.0.0.1, not localhost: avoids an IPv6 lookup delay on Windows
+VERIFIER_URL = Config.VERIFIER_URL   # 127.0.0.1, not localhost: avoids an IPv6 lookup delay on Windows
 ROOT = Path(__file__).parent.parent
 HISTORY = Path(__file__).parent / "results" / "history"
 RUNS = 100

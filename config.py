@@ -6,6 +6,10 @@ class Config:
     # ROOT = main folder
     ROOT = Path(__file__).parent
 
+    # BASE URLS
+
+    VERIFIER_URL = "http://127.0.0.1:8000/zero-proof/api/verify"
+
     # --- the circuit name: the ONE thing that actually repeats ---
     # Change this single line when you move from the toy circuit
     # to the real one, and every path below updates automatically.

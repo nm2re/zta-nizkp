@@ -14,7 +14,9 @@ import time
 import subprocess
 import requests
 
-VERIFIER_URL = "http://127.0.0.1:8000/verify"
+from config import Config
+
+VERIFIER_URL = Config.VERIFIER_URL
 AUTH_DIR = "circuits/composite_auth"
 REV_DIR = "circuits/revocation"
 
@@ -251,12 +253,15 @@ def restore():
     build_revocation(50)
 
 
+HEALTH_URL = VERIFIER_URL.replace("/verify", "/health")
+
 if __name__ == "__main__":
     banner("Zero Trust NIZKP Authentication - Live Demo")
     try:
-        requests.get(VERIFIER_URL.replace("/verify", "/docs"), timeout=2)
-    except requests.exceptions.ConnectionError:
-        print("Verifier not running. Start it with: uvicorn api.verifier.main:app --reload")
+        requests.get(HEALTH_URL, timeout=2).raise_for_status()
+    except requests.exceptions.RequestException:
+        print(f"Verifier not reachable at {HEALTH_URL}")
+        print("Start it with: uvicorn api.verifier.main:app")
         raise SystemExit(1)
 
     try:
