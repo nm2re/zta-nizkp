@@ -33,7 +33,7 @@ for i in range(Config.RUNS):
     run([Config.SNARKJS, Config.GROTH16, "prove", str(Config.ZKEY), str(Config.WITNESS), str(Config.PROOF), str(Config.PUBLIC)])
 
     # Essentially, this stores how long the proof took
-    # “how many seconds did prove take (after − before), expressed in milliseconds (× 1000).”
+    # “how many seconds did prove take (after − before), expressed in milliseconds (x 1000).”
     Timings.prove.append((time.perf_counter() - t0) * 1000) # perf_counter() returns seconds so converting it to ms /// current - initial timing
 
     # timed verify generation

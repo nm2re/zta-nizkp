@@ -1,10 +1,9 @@
 from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
-# a resource name
+
 ResourceName = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z-]{0,31}$")]
 
-# A field element: decimal digits only
 FieldElement = Annotated[str, StringConstraints(pattern=r"^\d{1,80}$")]
 
 
@@ -25,6 +24,8 @@ class ProofBundle(BaseModel):
     """
     One proof plus its public signals
     """
+
+
     model_config = ConfigDict(extra="forbid")
     proof: Proof
     public_signals: list[FieldElement] = Field(min_length=0, max_length=8)
@@ -34,6 +35,8 @@ class VerifyRequest(BaseModel):
     """
     The full request: authentication proof and revocation proof
     """
+
+
     model_config = ConfigDict(extra="forbid")
     resource: ResourceName
     auth: ProofBundle

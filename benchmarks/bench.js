@@ -14,7 +14,7 @@ const VARIANT = FAST ? `${process.argv[2]}_fastwitness` : process.argv[2];
 
 const RUNS = 100;
 
-// Turns one array of timings into summary statistics, keeping the raw values.
+// more summary statistics
 function summarise(data) {
     const sorted = [...data].sort((a, b) => a - b);
     const mean = data.reduce((s, x) => s + x, 0) / data.length;

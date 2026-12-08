@@ -12,8 +12,6 @@ const cfg = require("../config.js");
 
 async function main() {
    // this is loaded once before
-   //  const input = JSON.parse(fs.readFileSync("../circuits/revocation/input.json", "utf8"));
-
    // circuit artifacts.
     const input = JSON.parse(fs.readFileSync("../circuits/composite_auth/input.json", "utf8"));
     const wasmPath = "../circuits/composite_auth/composite_auth_js/composite_auth.wasm";
@@ -37,26 +35,20 @@ async function main() {
     await snarkjs.groth16.prove(zkeyPath, "temp.wtns");
     console.log(`Running ${RUNS} timed proofs...`);
 
-    // for (let i=0; i< RUNS; i++) {
-    //
-    //     const t0 = performance.now(); // start the stopwatch
-    //     await snarkjs.groth16.fullProve(input,wasmPath,zkeyPath); // proof
-    //     times.push(performance.now() - t0); // elapsed time in ms
-    // }
+
 
     for (let i = 0; i < RUNS; i++) {
-        // --- time witness generation ---
+
         const t0 = performance.now();
         await snarkjs.wtns.calculate(input, wasmPath, "temp.wtns");
         witnessTimes.push(performance.now() - t0);
 
-        // --- time proof generation ---
+
         const t1 = performance.now();
         await snarkjs.groth16.prove(zkeyPath, "temp.wtns");
         proveTimes.push(performance.now() - t1);
     }
 
-    // --- stats ---
     // Sort ascending; a percentile is the value at position (fraction * length).
     witnessTimes.sort((a, b) => a - b);
     proveTimes.sort((a, b) => a - b);
@@ -65,10 +57,12 @@ async function main() {
         return Number(data[Math.floor(data.length * p)].toFixed(2));
     }
 
+
     // build a results object for printing AND saving
     const results = {
         circuit: name,
         runs: RUNS,
+
         witness: {
             p50: pct(witnessTimes, 0.50),
             p95: pct(witnessTimes, 0.95),
@@ -76,6 +70,7 @@ async function main() {
             min: Number(witnessTimes[0].toFixed(2)),
             max: Number(witnessTimes[witnessTimes.length - 1].toFixed(2)),
         },
+
         proof: {
             p50: pct(proveTimes, 0.50),
             p95: pct(proveTimes, 0.95),
@@ -91,7 +86,7 @@ async function main() {
     console.log(`\nProof generation (ms, n=${RUNS})`);
     console.log(`  p50: ${results.proof.p50}  p95: ${results.proof.p95}  p99: ${results.proof.p99}`);
 
-    // --- save to results/<name>.json ---
+
     fs.mkdirSync("results", { recursive: true });   // make the folder if missing
     fs.writeFileSync(`results/${name}.json`, JSON.stringify(results, null, 2));
     console.log(`\nSaved results/${name}.json`);

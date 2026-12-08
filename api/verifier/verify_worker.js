@@ -22,6 +22,7 @@ function reply(res, status, body) {
     res.end(JSON.stringify(body));
 }
 
+// this works?
 http.createServer((req, res) => {
     if (req.method !== "POST" || req.url !== "/verify") return reply(res, 404, { error: "not found" });
 

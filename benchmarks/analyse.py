@@ -32,11 +32,13 @@ BUDGET_MS = 100
 EXCLUDED = []
 
 
+
 def verify_baselines(circuit):
     """
     Normal verification time for one circuit
     """
     p50s = []
+
     for f in HISTORY.glob(f"{circuit}_*.json"):
         data = json.loads(f.read_text())
         if data["circuit"] == circuit and data["date"] >= SESSION_START:
@@ -44,15 +46,18 @@ def verify_baselines(circuit):
     return float(np.median(p50s))
 
 
+
 def load_authorization_runs():
     """
     Every combined authorization benchmark file from its session
     """
+
     runs = []
     for f in sorted(HISTORY.glob("authorization_*.json")):
         data = json.loads(f.read_text())
         if data["date"] >= AUTH_SESSION_START:
             runs.append(data)
+
     return runs
 
 def load_runs(circuit, variant):
@@ -63,6 +68,7 @@ def load_runs(circuit, variant):
     """
     limit = verify_baselines(circuit) * VERIFY_MARGIN
     runs = []
+
     for f in sorted(HISTORY.glob(f"{circuit}_*.json")):
         data = json.loads(f.read_text())
         if (data["circuit"] != circuit
@@ -73,6 +79,8 @@ def load_runs(circuit, variant):
             EXCLUDED.append(f"{f.name} (verify p50 {data['verify']['p50']} ms > limit {limit:.2f} ms)")
             continue
         runs.append(data)
+
+
     return runs
 
 
@@ -85,6 +93,7 @@ def stage_values(run, stage):
     if stage == "total":
         return np.array(run["witness"]["raw"]) + np.array(run["proof"]["raw"]) + np.array(run["verify"]["raw"])
     return np.array(run[stage]["raw"])
+
 
 
 def describe(values):
@@ -108,7 +117,7 @@ def within_budget(values):
     """
     return round(float((values < BUDGET_MS).mean() * 100), 1)
 
-
+# some funny statistics stuff
 def mann_whitney(a, b):
     """
     Compares two sets of timings.
@@ -147,6 +156,8 @@ for variant in VARIANTS:
 # Print one table per stage, for each variant
 for variant in VARIANTS:
     print(f"\n#################### {variant.upper()} ####################")
+
+
     for s in STAGES:
         print(f"\n{s.upper()} (ms)")
         print(f"  {'circuit':<11}{'n':>5}{'median':>9}{'mean':>9}{'sd':>8}{'p95':>9}{'p99':>9}   set medians")
@@ -159,6 +170,8 @@ for variant in VARIANTS:
 # Latency budget for the composite circuit
 print("\nComposite runs within the 100 ms budget:")
 budget = {}
+
+
 for variant in VARIANTS:
     w, p, v = (pooled[(variant, "composite", s)] for s in ("witness", "proof", "verify"))
     budget[variant] = {
@@ -166,17 +179,25 @@ for variant in VARIANTS:
         "proof_plus_verify": within_budget(p + v),
         "witness_proof_verify": within_budget(w + p + v),
     }
+
     print(f"  {variant}:")
     for k, x in budget[variant].items():
         print(f"    {k:<22} {x:5.1f}%")
+
+
 summary["composite_within_budget_pct"] = budget
+
 
 # Combined authorization
 auth_runs = load_authorization_runs()
+
+
 if auth_runs:
     summary["authorization"] = {"runs": len(auth_runs)}
     print(f"\n#################### AUTHORIZATION (end to end) ####################")
     print(f"  {'stage':<10}{'n':>5}{'median':>9}{'mean':>9}{'sd':>8}{'p95':>9}{'p99':>9}   set medians")
+
+
     for s in AUTH_STAGES:
         per_run = [np.array(r[s]["raw"]) for r in auth_runs]
         values = np.concatenate(per_run)
@@ -186,20 +207,22 @@ if auth_runs:
         print(f"  {s:<10}{row['n']:>5}{row['median']:>9}{row['mean']:>9}{row['sd']:>8}"
               f"{row['p95']:>9}{row['p99']:>9}   {row['set_medians']}")
 
+
     total = np.concatenate([np.array(r["total"]["raw"]) for r in auth_runs])
     summary["authorization"]["within_budget_pct"] = within_budget(total)
     summary["authorization"]["within_budget_per_run"] = [r["within_budget_pct"] for r in auth_runs]
+
     print(f"  within {BUDGET_MS} ms: {within_budget(total)}% overall, per run {summary['authorization']['within_budget_per_run']}")
 
 # Significance tests
-# 1. Does proving time differ between circuits?
+
 h, p_kw = stats.kruskal(*[pooled[("standard", c, "proof")] for c in CIRCUITS])
 
-# 2. Composite vs revocation proving time
+
 comp_vs_rev = mann_whitney(pooled[("standard", "composite", "proof")],
                            pooled[("standard", "revocation", "proof")])
 
-# 3. Fast-witness vs standard: composite total latency
+
 fast_vs_std = mann_whitney(pooled[("fast-witness", "composite", "total")],
                            pooled[("standard", "composite", "total")])
 
@@ -208,6 +231,8 @@ summary["tests"] = {
     "composite_vs_revocation_proof": comp_vs_rev,
     "composite_total_fast_vs_standard": fast_vs_std,
 }
+
+# again some funny statistics
 
 print(f"\nKruskal-Wallis (proof time, all circuits):        H = {h:.2f}, p = {p_kw:.3g}")
 print(f"Mann-Whitney (composite vs revocation proof):     U = {comp_vs_rev['U']:.0f}, "

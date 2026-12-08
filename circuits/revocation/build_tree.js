@@ -67,7 +67,7 @@ async function main() {
         for(let i=0; i < proof.siblings.length; i++) {
             const sibling = BigInt(proof.siblings[i]);
 
-            // the pathIndices[i] tell us which side `current` was on
+
             // 0 means current is LEFT -> hash(current, sibling)
             // 1 means current is RIGHT -> hash(sibling, current)
 
@@ -102,23 +102,18 @@ async function main() {
             return false;
         }
 
-        // 2. Get the actual values at those indices.
         const low  = revoked[n.lowIndex];
         const high = revoked[n.highIndex];
 
-        // 3. Prove BOTH neighbours are really in the tree (membership proofs).
         const lowProof  = getProof(n.lowIndex);
         const highProof = getProof(n.highIndex);
         const lowInTree  = verifyProof(low,  lowProof,  root);
         const highInTree = verifyProof(high, highProof, root);
 
-        // 4. Check ordering: low < x < high.
-        const ordered = (low < x) && (x < high);
 
-        // 5. Check adjacency: high is the very next index after low.
+        const ordered = (low < x) && (x < high);
         const adjacent = (n.highIndex === n.lowIndex + 1);
 
-        // All four must hold for a valid non-membership proof.
         return lowInTree && highInTree && ordered && adjacent;
     }
 
@@ -159,7 +154,7 @@ async function main() {
         const lowProof = getProof(n.lowIndex);
         const highProof = getProof(n.highIndex);
 
-        // assemble everything, with field names matching the circuit inputs
+
         const circuitInput = {
             credentialSecret: credentialSecret.toString(),
             credentialId: credentialId.toString(),

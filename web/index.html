@@ -18,15 +18,14 @@
             <i class="r" style="--d:2">in</i>
             <span class="r" style="--d:1">Zero Trust Architecture</span>
         </h1>
-        <p class="sub r" style="--d:3">Prove you meet the policy without revealing who you are or what device you use.</p>
+        <p class="sub r" style="--d:3">Authentication without revealing underlying identity</p>
         <a class="btn btn-primary open r" style="--d:5" href="#what" data-jump>What is this?</a>
     </div>
 </section>
 
-<!-- ============ what is this ============ -->
+<!-- what is this? -->
 <section class="block reveal-on-scroll" id="what">
-    <p class="x-lead">This project is about logging in safely without handing over your personal details. Four quick steps: how
-        companies protect their systems, the problem with it, the fix, and what this demo does.</p>
+    <p class="x-lead">This projects aims to perform continuous authentication through proofs and zero personal identification leaving the local device. </p>
 
     <div class="x-card">
         <div class="x-steps" id="x-steps">
@@ -38,9 +37,11 @@
 
         <div class="x-screen">
             <h2 class="x-h">Check everyone, every time.</h2>
-            <p class="x-line">Most companies use perimeter security, like a castle: one login at the gate, then everything inside
-                trusts you. Zero trust is more like an office with a badge reader on every door.</p>
-            <p class="x-do">Pick a model, then try to break in with a stolen password.</p>
+            <p class="x-line">Before zero trust, companies would use a perimeter security approach,
+                Like an entrance to a castle -> one login at the gate -> gain complete access
+
+                <br>Zero trust is more like an office with a badge reader on every door.</p>
+            <p class="x-do">Try it yourself. Pick a model and then breach it with a 'stolen password'. Observe what you get access to based on the type of security.</p>
             <div class="x-row">
                 <div class="seg" id="x-mode">
                     <button type="button" class="seg-btn on" data-m="castle">Perimeter (castle)</button>
@@ -51,7 +52,7 @@
             <div class="x-plan castle" id="x-plan">
                 <div class="x-room"><span class="x-mono">VPN login</span><span class="x-st">the gate</span></div>
                 <div class="x-room x-door"><span class="x-mono">email</span><span class="x-st"></span></div>
-                <div class="x-room x-door"><span class="x-mono">payroll</span><span class="x-st"></span></div>
+                <div class="x-room x-door"><span class="x-mono">databases</span><span class="x-st"></span></div>
                 <div class="x-room x-door"><span class="x-mono">servers</span><span class="x-st"></span></div>
             </div>
             <p class="x-out" id="x-plan-out" aria-live="polite">One login at the gate. After that, nothing checks again.</p>
@@ -60,7 +61,7 @@
         <div class="x-screen">
             <h2 class="x-h">But every door reads your badge.</h2>
             <p class="x-line">To check you, every system needs to read your details. They're locked while they travel, but each
-                system unlocks them and keeps a readable copy, often in its logs.</p>
+                system unlocks them and keeps a plaintext copy, often in its logs.</p>
             <p class="x-do">Open the doors and watch the copies pile up.</p>
             <div class="x-row x-top">
                 <div class="x-me">
@@ -70,7 +71,7 @@
                 </div>
                 <div class="x-doors" id="x-doors">
                     <div class="x-slot"><span class="x-mono">email</span></div>
-                    <div class="x-slot"><span class="x-mono">payroll</span></div>
+                    <div class="x-slot"><span class="x-mono">databases</span></div>
                     <div class="x-slot"><span class="x-mono">servers</span></div>
                 </div>
             </div>
@@ -84,7 +85,7 @@
             <p class="x-do">Drag the sheet until the gem shows through, then show the guard.</p>
             <div class="x-hunt">
                 <div>
-                    <p class="x-pane">Your view. Only you see this.</p>
+                    <p class="x-pane">This is your view. No one else can see this.</p>
                     <div class="x-page" id="x-page"><svg id="x-scene" viewBox="0 0 640 360" role="img" aria-label="A busy page with one hidden gem"></svg><div class="x-sheet" id="x-sheet"></div></div>
                     <p class="x-out" id="x-hint" aria-live="polite">Drag the sheet.</p>
                 </div>
@@ -104,17 +105,20 @@
         </div>
 
         <div class="x-screen">
-            <h2 class="x-h">That's what your device does.</h2>
-            <p class="x-line">It proves four facts about you every few seconds. The server checks the proofs and never sees the
-                facts themselves.</p>
+            <h2 class="x-h">What Zero Knowledge Proof sets out to do.</h2>
+            <p class="x-line">It proves four facts about a device every interval. The server determines your validity simply based on the proofs sent.</p>
             <div class="x-row x-four">
                 <div class="x-facts">
+
                     <span class="chip k-proof">health score is at least 70</span>
                     <span class="chip k-proof">role is high enough</span>
                     <span class="chip k-proof">device is approved</span>
                     <span class="chip k-proof">not on the banned list</span>
+
                 </div>
+
                 <p class="x-time"><b>under 100 ms</b>to prove and check each request</p>
+
             </div>
         </div>
 
@@ -125,7 +129,7 @@
     </div>
 </section>
 
-<!-- ============ the demo ============ -->
+<!-- the demo-->
 <section class="console" id="console">
     <div class="stage">
         <ol class="guide" id="guide" aria-label="What to try">
@@ -190,19 +194,19 @@
     </div>
 </section>
 
-<!-- ============ under the hood ============ -->
+<!-- under the hood -->
 <section class="block reveal-on-scroll" id="how" tabindex="-1">
     <h2 class="b-title">Follow your data.</h2>
-    <p class="intro">The same request, traditional Zero Trust vs Zero Trust with Zero Knowledge Proofs. Each kind of data has its own shape.</p>
+    <p class="intro">The same request compared. <br> Traditional Zero Trust vs Zero Knowledge Proofs.</p>
 
     <div class="how-card">
         <div class="key">
-            <div><span class="chip k-secret">your role</span><span>Yours. Should never leave.</span></div>
-            <div><span class="chip k-sealed">sealed ID</span><span>Locked code. Can be matched, not opened.</span></div>
-            <div><span class="chip k-public">asking for: payroll</span><span>Fine for anyone to see.</span></div>
-            <div><span class="chip k-proof">proof</span><span>Says yes, shows nothing.</span></div>
-            <div><span class="chip k-pass">login pass</span><span>Carries your identity.</span></div>
-            <div><span class="chip k-decision">allowed</span><span>The answer.</span></div>
+            <div><span class="chip k-secret">your role</span><span>Your role that stays in place</span></div>
+            <div><span class="chip k-sealed">sealed ID</span><span>A sealed fingerprint that can be checked. </span></div>
+            <div><span class="chip k-public">asking for: admin-console </span><span>Information that you asking.</span></div>
+            <div><span class="chip k-proof">proof</span><span>Piece of maths that convinces the server without revealing anything. </span></div>
+            <div><span class="chip k-pass">login pass</span><span>Tradition JWT equivalent token</span></div>
+            <div><span class="chip k-decision">allowed</span><span>Final decision or response given.</span></div>
         </div>
 
         <p class="how-where"><span id="how-count">1 / 7</span><span id="how-name">Enrol</span></p>

@@ -87,11 +87,16 @@ async def verify(data: VerifyRequest):
     policy = load_policy()
 
 
-    # the server decides the required tier from the resource; the device never chooses it
+
+
+
+
     required = policy["resources"].get(data.resource)
     if required is None:
         return {"decision": "deny", "reason": "unknown resource"}
 
+
+    # this is bad code writing but whatever idk
 
     if not await verify_proof("auth", auth.proof.model_dump(), auth.public_signals):
         return {"decision": "deny", "reason": "invalid authentication proof"}
@@ -102,17 +107,27 @@ async def verify(data: VerifyRequest):
             or s[Settings.AUTH_CLEARANCE_INDEX] != str(required)):
         return {"decision": "deny", "reason": "proof does not use the current access policy"}
 
+
+
     if s[Settings.AUTH_DEVICE_INDEX] not in policy["known_good_devices"]:
         return {"decision": "deny", "reason": "device posture not recognised"}
+
+
 
     if s[Settings.AUTH_COMMITMENT_INDEX] not in policy["enrolled_credentials"]:
         return {"decision": "deny", "reason": "credential not enrolled"}
 
+
+
     if not await verify_proof("revocation", rev.proof.model_dump(), rev.public_signals):
         return {"decision": "deny", "reason": "invalid revocation proof"}
 
+
+
     if s[Settings.AUTH_COMMITMENT_INDEX] != rev.public_signals[Settings.REV_COMMITMENT_INDEX]:
         return {"decision": "deny", "reason": "proofs refer to different credentials"}
+
+
 
     if rev.public_signals[Settings.REV_ROOT_INDEX] != trusted_root():
         return {"decision": "deny", "reason": "stale or untrusted revocation root"}
@@ -154,5 +169,5 @@ async def base_redirect():
     return RedirectResponse(f"{Settings.BASE_PATH}/")
 
 
-# the demo page and circuit files -> MUST MUST MUST STAY LAST so API routes match first
+# the demo page and circuit files -> MUST MUST MUST STAY LAST so API routes match first else its gona break
 app.mount(Settings.BASE_PATH, StaticFiles(directory=Settings.WEB_DIR, html=True), name="web")

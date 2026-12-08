@@ -52,6 +52,8 @@ else:
     run(f"snarkjs groth16 setup {path}.r1cs {PTAU} {path}_0000.zkey",
         "Groth16 setup")
 
+
+
     # random entropy for the contribution, so there is no interactive prompt
     entropy = secrets.token_hex(32)
     run(f'snarkjs zkey contribute {path}_0000.zkey {path}_0001.zkey --name="1st" -e="{entropy}"',
@@ -59,15 +61,22 @@ else:
     run(f"snarkjs zkey export verificationkey {path}_0001.zkey {folder}/verification_key.json",
         "Exporting verification key")
 
+
+
 run(f"node {path}_js/generate_witness.js {path}_js/{name}.wasm "
     f"{folder}/input.json {folder}/witness.wtns",
     "Generating witness")
+
+
 run(f"snarkjs groth16 prove {path}_0001.zkey {folder}/witness.wtns "
     f"{folder}/proof.json {folder}/public.json",
     "Proving")
+
+
 run(f"snarkjs groth16 verify {folder}/verification_key.json "
     f"{folder}/public.json {folder}/proof.json",
     "Verifying")
+
 
 mode = "prove-only" if prove_only else "full build"
 print(f"\nDONE: {path} ({mode})")
