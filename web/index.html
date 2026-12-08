@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Zero Knowledge Proofs in Zero Trust Architecture</title>
     <meta name="description"
-          content="A live demo: your browser proves it meets an access policy, and the server checks the proof without ever seeing your details.">
+          content="Demo and explanation of Research Project">
     <link rel="preload" href="fonts/jbmono-400.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="css/style.css">
 </head>
@@ -19,21 +19,21 @@
             <span class="r" style="--d:1">Zero Trust Architecture</span>
         </h1>
         <p class="sub r" style="--d:3">Prove you meet the policy without revealing who you are or what device you use.</p>
-        <a class="btn btn-primary open r" style="--d:5" href="#what">What is this?</a>
+        <a class="btn btn-primary open r" style="--d:5" href="#what" data-jump>What is this?</a>
     </div>
 </section>
 
 <!-- ============ what is this ============ -->
 <section class="block reveal-on-scroll" id="what">
-    <p class="x-lead">This project is about logging in safely without handing over your personal details.
-        Four quick steps to show how companies protect their systems, the problem with it, the fix, and what this demo does.</p>
+    <p class="x-lead">This project is about logging in safely without handing over your personal details. Four quick steps: how
+        companies protect their systems, the problem with it, the fix, and what this demo does.</p>
 
     <div class="x-card">
         <div class="x-steps" id="x-steps">
-            <button type="button">1 Zero trust</button>
-            <button type="button">2 The catch</button>
-            <button type="button">3 Zero-knowledge proof</button>
-            <button type="button">4 This project</button>
+            <button type="button" data-n="1">1 Zero trust</button>
+            <button type="button" data-n="2">2 The catch</button>
+            <button type="button" data-n="3">3 Zero-knowledge proof</button>
+            <button type="button" data-n="4">4 This project</button>
         </div>
 
         <div class="x-screen">
@@ -64,7 +64,7 @@
             <p class="x-do">Open the doors and watch the copies pile up.</p>
             <div class="x-row x-top">
                 <div class="x-me">
-                    <div class="x-id"><div><b>name</b>Sam Doyle</div><div><b>role</b>admin</div><div><b>device</b>LT-0442</div><div><b>health</b>85 / 100</div></div>
+                    <div class="x-id"><div><b>name</b>Vismay Menon</div><div><b>role</b>admin</div><div><b>device</b>LT-0442</div></div>
                     <p class="x-count"><span id="x-count">0</span><small>systems holding your details</small></p>
                     <button class="btn" id="x-walk" type="button">Open a door</button>
                 </div>
@@ -98,8 +98,8 @@
             <div class="x-learned" id="x-learned">
                 <div><p class="x-pane">The guard learned</p><p>there is a gem on the page</p><p>you know where it is</p></div>
                 <div><p class="x-pane">The guard did not learn</p><p>where it is</p><p>anything else on the page</p></div>
-                <p class="x-link">In this project, the gem is a fact like <em>your health score is at least 70</em>. Where it sits on the
-                    page is your real number, and that stays with you.</p>
+                <p class="x-link">In this project, the gem is a fact like <em>your ID is on the company's list</em>. Where it sits on the
+                    page is your actual ID, and that stays with you.</p>
             </div>
         </div>
 
@@ -114,7 +114,7 @@
                     <span class="chip k-proof">device is approved</span>
                     <span class="chip k-proof">not on the banned list</span>
                 </div>
-                <p class="x-time"><b>about 70 ms</b>to prove and check each request</p>
+                <p class="x-time"><b>under 100 ms</b>to prove and check each request</p>
             </div>
         </div>
 
@@ -186,7 +186,7 @@
         </div>
 
         <p id="load-status" class="load" role="status" aria-live="polite">loading</p>
-        <p class="deeper"><a class="btn" href="#how">See how it works underneath</a></p>
+        <p class="deeper"><a class="btn deeper-btn" href="#how" data-jump>See how it works underneath</a></p>
     </div>
 </section>
 
@@ -236,7 +236,7 @@
         <div class="how-foot">
             <button id="how-explain" class="btn" type="button" aria-expanded="false" aria-controls="how-caption">What's happening?</button>
             <div class="how-nav">
-                <button id="how-prev" class="btn" type="button" aria-label="Back one step">←</button>
+                <button id="how-prev" class="btn" type="button" aria-label="Back one step">Back</button>
                 <button id="how-go" class="btn btn-primary how-go" type="button"></button>
             </div>
         </div>

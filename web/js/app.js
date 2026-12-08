@@ -273,7 +273,7 @@ async function beat() {
     record(r);
 
     if (r.kind === "allow") {
-        setApp("in", `Proven ${session.count}×. No secrets sent.`);
+        setApp("in", `Proven ${session.count} ${session.count > 1 ? "times" : "time"}. No secrets sent.`);
         if (openDoc !== -1) $("docs").children[openDoc].querySelector(".doc-status").textContent = `re-proven ${ms(total(r.parts))}`;
     } else if (openDoc !== -1 && resource !== LIBRARY) {
         // only the open document's resource failed: close it and keep the session going
@@ -484,39 +484,39 @@ const ALL_MINE = ["id", "secret", "os", "trust", "clear"];
 const STEPS = [
     { name: "Enrol", go: "Enrol",
         old: { device: [...ALL_MINE, "devid"], wire: [], server: ["id", "clear"],
-            plain: "You join. The identity system stores who you are and your role.", tech: "Identity provider record: user id, role claims. Device enrolled in MDM." },
+            plain: "You join. The company's login system stores who you are and your role.", tech: "The identity provider keeps your user ID and role. Your device is registered in device management (MDM)." },
         zk:  { device: ALL_MINE, wire: [], server: ["A", "B"],
-            plain: "You join. The server keeps two sealed fingerprints, not your details.", tech: "A = Poseidon(secret, id), B = Poseidon(device fingerprint). Only the commitments are stored." } },
+            plain: "You join. The server keeps two sealed codes instead of your details.", tech: "These are commitments: the sealed ID is a Poseidon hash of your secret and ID, the sealed device is a hash of your device fingerprint. Only the hashes are stored." } },
     { name: "Prepare", go: "Gather device status",
         old: { device: [...ALL_MINE, "devid", "token"], wire: [], server: ["id", "clear"],
-            plain: "Your device collects its status and your identity, ready to send.", tech: "Posture report + bearer token with identity claims." },
+            plain: "Your device gathers its status and your login pass, ready to send.", tech: "A posture report plus a bearer token that carries your identity claims." },
         zk:  { device: [...ALL_MINE, "A", "B", "res"], wire: [], server: ["A", "B"],
-            plain: "Your device collects the same status, but only to use it itself.", tech: "Circuit inputs. The resource decides which tier the server will ask for." } },
+            plain: "Your device gathers the same details, but only to use them itself.", tech: "They become private inputs to the circuit. The resource you ask for tells the server which role to require." } },
     { name: "Prove", go: "Prove",
         old: { device: [...ALL_MINE, "devid", "token"], wire: [], server: ["id", "clear"],
-            plain: "Nothing to prove. The server will read your details and judge them.", tech: "No cryptographic statement. Trust rests on the server seeing raw attributes." },
+            plain: "Nothing to prove. The server will read your details and judge them.", tech: "No cryptographic proof. Trust depends on the server seeing the raw values." },
         zk:  { device: [...ALL_MINE, "A", "B", "res", "tier", "pi", "rho"], wire: [], server: ["A", "B"],
-            plain: "Your device makes a proof that every rule holds, plus one that you're not revoked.", tech: "Groth16 over BN254. π: trust ≥ 70, clearance ≥ tier, device matches B, knows the secret behind A. ρ: Merkle non-membership. ≈ 50 ms." } },
+            plain: "Your device makes two proofs: one that every rule is met, and one that you're not banned.", tech: "Groth16 proofs on the BN254 curve, about 50 ms. Proof 1: health score at least 70, role high enough, device matches the sealed device, and you know the secret behind the sealed ID. Proof 2: your ID is not on the banned list, using a Merkle tree." } },
     { name: "Send", go: "Send",
         old: { device: ["secret"], wire: ["token", "id", "trust", "clear", "os", "devid"], server: [],
-            plain: "Your details travel to the server.", tech: "Token, claims and posture attributes in the request." },
+            plain: "Your details travel to the server.", tech: "The token, identity claims and device details go in the request. HTTPS protects them on the way, but the server reads them in plain text." },
         zk:  { device: ALL_MINE, wire: ["res", "A", "B", "tier", "root", "pi", "rho"], server: [],
-            plain: "Only the proofs and a few public values travel. Your details stay home.", tech: "POST /verify: 2 proofs, 6 public signals and the resource, ≈ 1.5 KB." } },
+            plain: "Only the proofs and a few public values travel. Your details stay on your device.", tech: "One request to the verifier: 2 proofs, 6 public values and the resource name, about 1.5 KB." } },
     { name: "Decide", go: "Decide",
         old: { device: ["secret"], wire: [], server: ["token", "id", "trust", "clear", "os", "devid", "allow"],
-            plain: "The server reads your details, checks its rules and lets you in.", tech: "The policy engine evaluates attributes in the clear." },
+            plain: "The server reads your details, checks its rules and lets you in.", tech: "The policy engine checks your attributes in plain text." },
         zk:  { device: ALL_MINE, wire: [], server: ["res", "A", "B", "tier", "root", "pi", "rho", "allow"],
-            plain: "The server checks the maths and lets you in. It never sees your details.", tech: "Seven checks: π valid, threshold and tier match its policy, B approved, A enrolled, ρ valid, same credential in both, current list root. ≈ 20 ms." } },
+            plain: "The server checks the maths and lets you in. It never sees your details.", tech: "Seven checks, about 20 ms: proof 1 is valid, it used the server's own rules, the sealed device is approved, the sealed ID is enrolled, proof 2 is valid, both proofs are about the same ID, and the banned list is the current one." } },
     { name: "Revoke", go: "Check revocation",
         old: { device: ["secret"], wire: [], server: ["token", "id", "trust", "clear", "os", "devid", "allow"],
-            plain: "To check you're not banned, the server looks you up by name.", tech: "Revocation lookup keyed by identity, so every check is linked to you." },
+            plain: "To check you're not banned, the server looks you up by name.", tech: "A revocation lookup by identity, so every check is tied to you." },
         zk:  { device: ALL_MINE, wire: [], server: ["A", "B", "root", "allow"],
-            plain: "Your proof already showed you're not on the list. The server only checks you used the latest one.", tech: "Compares ρ's root with the published root. The proof is reused until the list changes." } },
+            plain: "Your proof already showed you're not banned. The server only checks you used the latest list.", tech: "It compares the banned-list version in proof 2 with the published one. Proof 2 is reused until the list changes." } },
     { name: "Repeat", go: "Repeat",
         old: { device: ["secret"], wire: ["token", "id", "trust", "clear", "os", "devid"], server: ["id", "clear", "allow"],
-            plain: "Later the check runs again, often minutes or hours apart, and your details are sent again.", tech: "Re-evaluated on token refresh; attributes re-sent each time." },
+            plain: "Later the check runs again, often minutes or hours apart, and your details are sent again.", tech: "Checked again when the token refreshes. Your details are sent each time." },
         zk:  { device: ALL_MINE, wire: ["pi", "rho"], server: ["A", "B", "root", "allow"],
-            plain: "Here it runs again every few seconds, like the session above. Still nothing personal.", tech: "Re-proved every 3 s, ≈ 70 ms per request, within the 100 ms budget." } },
+            plain: "Here it runs every few seconds, like the demo above. Still nothing personal.", tech: "Proved again every 3 seconds, about 70 ms per request, inside the 100 ms budget." } },
 ];
 let howStep = 0, howQueue = Promise.resolve();
 
@@ -662,7 +662,7 @@ function explainer() {
         put(rooms[0]);
         for (const r of rooms.slice(1)) {
             await new Promise(ok => setTimeout(ok, reduced ? 0 : 450));
-            if (mode === "castle") { r.classList.add("bad"); r.querySelector(".x-st").textContent = "walked in"; put(r); continue; }
+            if (mode === "castle") { r.classList.add("bad"); r.querySelector(".x-st").textContent = "breached"; put(r); continue; }
             r.classList.add("held");
             r.querySelector(".x-st").textContent = "device and role checked: stopped";
             rooms.slice(2).forEach(x => { x.querySelector(".x-st").textContent = "locked"; });
@@ -683,7 +683,7 @@ function explainer() {
             $("x-walk").textContent = "Open a door";
         } else {
             const c = el("div", "x-copy");
-            c.append(el("small", "", "readable copy"), "Sam Doyle", el("br"), "admin", el("br"), "LT-0442", el("br"), "85 / 100");
+            c.append(el("small", "", "readable copy"), "Vismay Menon", el("br"), "admin", el("br"), "LT-0442");
             $("x-doors").children[copies++].append(c);
             if (copies === 3) $("x-walk").textContent = "Start over";
         }
@@ -792,4 +792,13 @@ renderServer();
 guide(1);
 explainer();
 landing();
+document.querySelectorAll("[data-jump]").forEach(a => a.addEventListener("click", e => {
+    // land with the section's heading near the top, not on its empty padding
+    e.preventDefault();
+    const target = document.querySelector(a.getAttribute("href"));
+    const shift = new DOMMatrix(getComputedStyle(target).transform).m42;     // the section may still be sliding in
+    const top = target.firstElementChild.getBoundingClientRect().top + scrollY - shift - 32;
+    target.classList.add("seen");
+    window.scrollTo({ top, behavior: reduced ? "auto" : "smooth" });
+}));
 boot();
