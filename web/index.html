@@ -19,150 +19,229 @@
             <span class="r" style="--d:1">Zero Trust Architecture</span>
         </h1>
         <p class="sub r" style="--d:3">Prove you meet the policy without revealing who you are or what device you use.</p>
-        <a class="btn btn-primary open r" style="--d:5" href="#console">Try the demo</a>
+        <a class="btn btn-primary open r" style="--d:5" href="#what">What is this?</a>
     </div>
 </section>
 
-<section class="console" id="console">
-    <div class="stage" id="term">
+<!-- ============ what is this ============ -->
+<section class="block reveal-on-scroll" id="what">
+    <p class="x-lead">This project is about logging in safely without handing over your personal details.
+        Four quick steps to show how companies protect their systems, the problem with it, the fix, and what this demo does.</p>
 
-        <div class="machine off" id="machine">
-            <div class="screen-bar"><i class="led" aria-hidden="true"></i><span>workstation</span></div>
-            <button id="power" class="btn btn-primary power" type="button" disabled data-needs-ready>Turn on</button>
-            <div class="s-grid">
-                <div class="app" id="app" data-state="out">
-                    <div class="app-bar">
-                        <div class="tabs" role="tablist">
-                            <button class="tab" role="tab" aria-selected="true" aria-controls="tab-docs" type="button">
-                                Documents
-                            </button>
-                            <button class="tab" role="tab" aria-selected="false" aria-controls="tab-attacks"
-                                    type="button">Try to break it
-                            </button>
-                        </div>
-                        <span id="app-state" class="app-state">signed out</span>
-                    </div>
-                    <div class="tab-panel" id="tab-docs" role="tabpanel">
-                        <ul class="docs" id="docs" aria-label="Documents"></ul>
-                        <p class="tier-note" id="tier-note"></p>
-                        <p class="app-msg" id="app-msg">Signed out.</p>
-                        <button id="signin" class="btn btn-primary" type="button" disabled data-needs-ready>Sign in
-                        </button>
-                    </div>
-                    <div class="tab-panel" id="tab-attacks" role="tabpanel" hidden>
-                        <p class="tab-intro">Real proofs. The server stops at the first failed check.</p>
-                        <ul id="attacks" class="attacks"></ul>
-                        <div id="attack-out" class="attack-out" aria-live="polite"><p class="a-reason">Pick an attack.</p></div>
-                    </div>
-                </div>
+    <div class="x-card">
+        <div class="x-steps" id="x-steps">
+            <button type="button">1 Zero trust</button>
+            <button type="button">2 The catch</button>
+            <button type="button">3 Zero-knowledge proof</button>
+            <button type="button">4 This project</button>
+        </div>
 
-                <div class="ctl">
-                    <label class="row" for="trust"><span>trust score</span>
-                        <output id="trust-out">85</output>
-                    </label>
-                    <input id="trust" type="range" min="0" max="100" value="85">
-                    <div class="row"><span>clearance</span><span id="clear-pills" class="seg"></span></div>
-                    <div class="row"><span>OS image</span><span id="os-pills" class="seg"></span></div>
-                    <div class="row"><span>credential</span><span id="cred-pills" class="seg"></span></div>
-                    <div class="row"><span>re-prove every</span><span id="beat-pills" class="seg"></span></div>
-                    <p class="lbl beats-lbl">heartbeat</p>
-                    <ol id="beats" class="beats"></ol>
+        <div class="x-screen">
+            <h2 class="x-h">Check everyone, every time.</h2>
+            <p class="x-line">Most companies use perimeter security, like a castle: one login at the gate, then everything inside
+                trusts you. Zero trust is more like an office with a badge reader on every door.</p>
+            <p class="x-do">Pick a model, then try to break in with a stolen password.</p>
+            <div class="x-row">
+                <div class="seg" id="x-mode">
+                    <button type="button" class="seg-btn on" data-m="castle">Perimeter (castle)</button>
+                    <button type="button" class="seg-btn" data-m="badge">Zero trust (badge doors)</button>
                 </div>
+                <button class="btn" id="x-sneak" type="button">Use a stolen password</button>
+            </div>
+            <div class="x-plan castle" id="x-plan">
+                <div class="x-room"><span class="x-mono">VPN login</span><span class="x-st">the gate</span></div>
+                <div class="x-room x-door"><span class="x-mono">email</span><span class="x-st"></span></div>
+                <div class="x-room x-door"><span class="x-mono">payroll</span><span class="x-st"></span></div>
+                <div class="x-room x-door"><span class="x-mono">servers</span><span class="x-st"></span></div>
+            </div>
+            <p class="x-out" id="x-plan-out" aria-live="polite">One login at the gate. After that, nothing checks again.</p>
+        </div>
+
+        <div class="x-screen">
+            <h2 class="x-h">But every door reads your badge.</h2>
+            <p class="x-line">To check you, every system needs to read your details. They're locked while they travel, but each
+                system unlocks them and keeps a readable copy, often in its logs.</p>
+            <p class="x-do">Open the doors and watch the copies pile up.</p>
+            <div class="x-row x-top">
+                <div class="x-me">
+                    <div class="x-id"><div><b>name</b>Sam Doyle</div><div><b>role</b>admin</div><div><b>device</b>LT-0442</div><div><b>health</b>85 / 100</div></div>
+                    <p class="x-count"><span id="x-count">0</span><small>systems holding your details</small></p>
+                    <button class="btn" id="x-walk" type="button">Open a door</button>
+                </div>
+                <div class="x-doors" id="x-doors">
+                    <div class="x-slot"><span class="x-mono">email</span></div>
+                    <div class="x-slot"><span class="x-mono">payroll</span></div>
+                    <div class="x-slot"><span class="x-mono">servers</span></div>
+                </div>
+            </div>
+            <p class="x-out" id="x-catch-out" aria-live="polite"></p>
+        </div>
+
+        <div class="x-screen">
+            <h2 class="x-h">Prove it without showing it.</h2>
+            <p class="x-line">You want to prove you've found the gem on this page without giving away where it is. Cover the page
+                with a sheet that has one small hole, and line the hole up over the gem.</p>
+            <p class="x-do">Drag the sheet until the gem shows through, then show the guard.</p>
+            <div class="x-hunt">
+                <div>
+                    <p class="x-pane">Your view. Only you see this.</p>
+                    <div class="x-page" id="x-page"><svg id="x-scene" viewBox="0 0 640 360" role="img" aria-label="A busy page with one hidden gem"></svg><div class="x-sheet" id="x-sheet"></div></div>
+                    <p class="x-out" id="x-hint" aria-live="polite">Drag the sheet.</p>
+                </div>
+                <div>
+                    <p class="x-pane">The guard's view</p>
+                    <div class="x-guard" id="x-guard"><div class="x-hole" id="x-guard-hole"></div></div>
+                    <p class="x-cap">The sheet is far bigger than the page, so where the hole sits tells the guard nothing.</p>
+                    <button class="btn x-show" id="x-show" type="button" disabled>Show the guard</button>
+                </div>
+            </div>
+            <div class="x-learned" id="x-learned">
+                <div><p class="x-pane">The guard learned</p><p>there is a gem on the page</p><p>you know where it is</p></div>
+                <div><p class="x-pane">The guard did not learn</p><p>where it is</p><p>anything else on the page</p></div>
+                <p class="x-link">In this project, the gem is a fact like <em>your health score is at least 70</em>. Where it sits on the
+                    page is your real number, and that stays with you.</p>
             </div>
         </div>
 
-    </div>
+        <div class="x-screen">
+            <h2 class="x-h">That's what your device does.</h2>
+            <p class="x-line">It proves four facts about you every few seconds. The server checks the proofs and never sees the
+                facts themselves.</p>
+            <div class="x-row x-four">
+                <div class="x-facts">
+                    <span class="chip k-proof">health score is at least 70</span>
+                    <span class="chip k-proof">role is high enough</span>
+                    <span class="chip k-proof">device is approved</span>
+                    <span class="chip k-proof">not on the banned list</span>
+                </div>
+                <p class="x-time"><b>about 70 ms</b>to prove and check each request</p>
+            </div>
+        </div>
 
-    <p id="load-status" class="load" role="status" aria-live="polite">loading</p>
+        <div class="x-foot">
+            <button class="btn" id="x-back" type="button">Back</button>
+            <button class="btn btn-primary" id="x-next" type="button">Next</button>
+        </div>
+    </div>
 </section>
 
+<!-- ============ the demo ============ -->
+<section class="console" id="console">
+    <div class="stage">
+        <ol class="guide" id="guide" aria-label="What to try">
+            <li>1 Turn on</li><li>2 Sign in</li><li>3 Open a document</li><li>4 Make your device unhealthy</li>
+        </ol>
+
+        <div class="demo">
+            <div class="machine off" id="machine">
+                <div class="screen-bar"><i class="led" aria-hidden="true"></i><span>workstation</span>
+                    <button id="dev-btn" class="btn btn-small dev-btn" type="button" aria-expanded="false" aria-controls="settings" disabled>Device settings</button>
+                </div>
+                <button id="power" class="btn btn-primary power" type="button" disabled data-needs-ready>Turn on</button>
+                <div class="s-grid">
+                    <div class="app" id="app" data-state="out">
+                        <div class="app-bar">
+                            <div class="tabs" role="tablist">
+                                <button class="tab" role="tab" aria-selected="true" aria-controls="tab-docs" type="button">Documents</button>
+                                <button class="tab" role="tab" aria-selected="false" aria-controls="tab-attacks" type="button">Try to break it</button>
+                            </div>
+                            <span id="app-state" class="app-state">signed out</span>
+                        </div>
+                        <div class="tab-panel" id="tab-docs" role="tabpanel">
+                            <ul class="docs" id="docs" aria-label="Documents"></ul>
+                            <p class="tier-note" id="tier-note"></p>
+                            <p class="app-msg" id="app-msg">Signed out.</p>
+                            <button id="signin" class="btn btn-primary" type="button" disabled data-needs-ready>Sign in</button>
+                        </div>
+                        <div class="tab-panel" id="tab-attacks" role="tabpanel" hidden>
+                            <p class="tab-intro">Real proofs. The server stops at the first failed check.</p>
+                            <ul id="attacks" class="attacks"></ul>
+                            <div id="attack-out" class="attack-out" aria-live="polite"><p class="a-reason">Pick an attack.</p></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="settings" id="settings" hidden>
+                    <label class="row" for="trust"><span>health score</span><output id="trust-out">85</output></label>
+                    <input id="trust" type="range" min="0" max="100" value="85">
+                    <div class="row"><span>role</span><span id="clear-pills" class="seg"></span></div>
+                    <div class="row"><span>OS image</span><span id="os-pills" class="seg"></span></div>
+                    <div class="row"><span>credential</span><span id="cred-pills" class="seg"></span></div>
+                    <div class="row"><span>re-prove every</span><span id="beat-pills" class="seg"></span></div>
+                    <button id="dev-done" class="btn btn-small" type="button">Done</button>
+                </div>
+            </div>
+
+            <aside class="srv" aria-label="What the server sees">
+                <p class="srv-h">What the server sees</p>
+                <div class="seg srv-view" id="srv-view" role="group" aria-label="View">
+                    <button type="button" class="seg-btn on" data-view="server">Server gets</button>
+                    <button type="button" class="seg-btn" data-view="browser">Browser keeps</button>
+                    <button type="button" class="seg-btn" data-view="raw">Raw</button>
+                </div>
+                <div class="srv-detail" id="srv-detail" aria-live="polite"></div>
+                <p class="lbl beats-lbl">requests received</p>
+                <ol id="beats" class="beats"></ol>
+            </aside>
+        </div>
+
+        <p id="load-status" class="load" role="status" aria-live="polite">loading</p>
+        <p class="deeper"><a class="btn" href="#how">See how it works underneath</a></p>
+    </div>
+</section>
+
+<!-- ============ under the hood ============ -->
 <section class="block reveal-on-scroll" id="how" tabindex="-1">
     <h2 class="b-title">Follow your data.</h2>
-    <p class="intro">The same request, traditional Zero Trust vs Zero Trust with Zero Knowledge Proofs.</p>
+    <p class="intro">The same request, traditional Zero Trust vs Zero Trust with Zero Knowledge Proofs. Each kind of data has its own shape.</p>
 
     <div class="how-card">
+        <div class="key">
+            <div><span class="chip k-secret">your role</span><span>Yours. Should never leave.</span></div>
+            <div><span class="chip k-sealed">sealed ID</span><span>Locked code. Can be matched, not opened.</span></div>
+            <div><span class="chip k-public">asking for: payroll</span><span>Fine for anyone to see.</span></div>
+            <div><span class="chip k-proof">proof</span><span>Says yes, shows nothing.</span></div>
+            <div><span class="chip k-pass">login pass</span><span>Carries your identity.</span></div>
+            <div><span class="chip k-decision">allowed</span><span>The answer.</span></div>
+        </div>
+
         <p class="how-where"><span id="how-count">1 / 7</span><span id="how-name">Enrol</span></p>
         <ol class="how-steps" id="how-steps" aria-label="Steps"></ol>
 
         <div class="model" data-mode="old">
             <div class="model-head"><p class="model-name">traditional zero trust</p>
-                <p class="learned"><span>server has seen</span><span class="learned-dots"></span><span
-                        class="learned-n">0</span></p></div>
+                <p class="learned"><span>server has seen</span><span class="learned-dots"></span><span class="learned-n">0</span></p></div>
             <div class="scene">
-                <div class="lane" data-lane="device"><p class="lane-name">your device</p>
-                    <div class="lane-chips"></div>
-                </div>
-                <div class="lane wire" data-lane="wire"><p class="lane-name">the network</p>
-                    <div class="lane-chips"></div>
-                </div>
-                <div class="lane" data-lane="server"><p class="lane-name">the server</p>
-                    <div class="lane-chips"></div>
-                </div>
+                <div class="lane" data-lane="device"><p class="lane-name">your device</p><div class="lane-chips"></div></div>
+                <div class="lane wire" data-lane="wire"><p class="lane-name">the internet</p><div class="lane-chips"></div></div>
+                <div class="lane" data-lane="server"><p class="lane-name">the server</p><div class="lane-chips"></div></div>
             </div>
         </div>
 
         <div class="model" data-mode="zk">
             <div class="model-head"><p class="model-name">zero-knowledge proofs</p>
-                <p class="learned"><span>server has seen</span><span class="learned-dots"></span><span
-                        class="learned-n">0</span></p></div>
+                <p class="learned"><span>server has seen</span><span class="learned-dots"></span><span class="learned-n">0</span></p></div>
             <div class="scene">
-                <div class="lane" data-lane="device"><p class="lane-name">your device</p>
-                    <div class="lane-chips"></div>
-                </div>
-                <div class="lane wire" data-lane="wire"><p class="lane-name">the network</p>
-                    <div class="lane-chips"></div>
-                </div>
-                <div class="lane" data-lane="server"><p class="lane-name">the server</p>
-                    <div class="lane-chips"></div>
-                </div>
+                <div class="lane" data-lane="device"><p class="lane-name">your device</p><div class="lane-chips"></div></div>
+                <div class="lane wire" data-lane="wire"><p class="lane-name">the internet</p><div class="lane-chips"></div></div>
+                <div class="lane" data-lane="server"><p class="lane-name">the server</p><div class="lane-chips"></div></div>
             </div>
         </div>
 
         <div class="how-caption" id="how-caption" aria-live="polite" hidden>
-            <div><p class="cap-lbl">traditional</p>
-                <p class="plain" id="old-plain"></p>
-                <p class="tech" id="old-tech"></p></div>
-            <div><p class="cap-lbl">zero-knowledge</p>
-                <p class="plain" id="zk-plain"></p>
-                <p class="tech" id="zk-tech"></p></div>
+            <div><p class="cap-lbl">traditional</p><p class="plain" id="old-plain"></p><p class="tech" id="old-tech"></p></div>
+            <div><p class="cap-lbl">zero-knowledge</p><p class="plain" id="zk-plain"></p><p class="tech" id="zk-tech"></p></div>
         </div>
 
         <div class="how-foot">
-            <button id="how-explain" class="btn" type="button" aria-expanded="false" aria-controls="how-caption">What's
-                happening?
-            </button>
+            <button id="how-explain" class="btn" type="button" aria-expanded="false" aria-controls="how-caption">What's happening?</button>
             <div class="how-nav">
                 <button id="how-prev" class="btn" type="button" aria-label="Back one step">←</button>
                 <button id="how-go" class="btn btn-primary how-go" type="button"></button>
             </div>
         </div>
     </div>
-    <p class="chip-key"><span class="chip k-private">private</span><span class="chip k-public">public</span><span
-            class="chip k-proof">proof</span><span class="chip k-decision">decision</span></p>
 </section>
-
-<section class="block reveal-on-scroll" id="sees">
-    <h2 class="b-title">What the server gets.</h2>
-    <div class="srv-card">
-        <div class="srv-top">
-            <p class="srv-learned" id="srv-learned">Nothing received yet.</p>
-            <div class="seg" id="srv-view" role="group" aria-label="View">
-                <button type="button" class="seg-btn on" data-view="server">Server gets</button>
-                <button type="button" class="seg-btn" data-view="browser">Browser keeps</button>
-                <button type="button" class="seg-btn" data-view="raw">Raw</button>
-            </div>
-        </div>
-        <div class="srv-detail" id="srv-detail" aria-live="polite"></div>
-        <div class="srv-foot">
-            <span class="srv-actions">
-                <button id="srv-refresh" class="btn" type="button">Show latest</button>
-                <button id="srv-send" class="btn" type="button" disabled data-needs-ready>Send a request</button>
-            </span>
-        </div>
-    </div>
-</section>
-
-
 
 <script src="vendor/snarkjs.min.js"></script>
 <script src="js/zk.bundle.js"></script>

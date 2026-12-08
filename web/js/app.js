@@ -17,7 +17,7 @@ const SWAP_CREDENTIAL = 65;
 // The verifiers checks
 const CHECKS = [
     ["authentication proof is valid", "invalid authentication proof"],
-    ["proof uses the current policy", "proof does not use the current access policy"],
+    ["proof uses the current policy", "proof does not use current policy"],
     ["device image is approved", "device posture not recognised"],
     ["credential is enrolled", "credential not enrolled"],
     ["revocation proof is valid", "invalid revocation proof"],
@@ -52,11 +52,11 @@ const ATTACKS = [
 
 // What each public value is, in plain words.
 const MEANING = {
-    "resource": ["resource", "what you asked for"],
-    "auth.public_signals[0]": ["commitment A", "sealed credential fingerprint"],
-    "auth.public_signals[2]": ["commitment B", "sealed device fingerprint"],
-    "revocation.public_signals[1]": ["list root", "which revoked list you used"],
-    "proofs": ["two proofs", "random every request"],
+    "resource": ["asking for", "what you asked to open"],
+    "auth.public_signals[0]": ["sealed ID", "your ID, locked into a code"],
+    "auth.public_signals[2]": ["sealed device", "your device, locked into a code"],
+    "revocation.public_signals[1]": ["banned-list version", "which list you checked against"],
+    "proofs": ["two proofs", "new every request"],
 };
 
 
@@ -160,10 +160,7 @@ async function run({ cred = "active", os = "approved", trust = 85, clearance = 3
     parts.verify = performance.now() - t2;
     if (!res.ok) return { ...rec, body, kind: "error", reason: `the server answered ${res.status}` };
     const result = await res.json();
-
-    const failAt = result.decision === "allow" ? CHECKS.length
-        : result.reason === "unknown resource" ? 1
-            : CHECKS.findIndex(c => c[1] === result.reason);
+    const failAt = result.decision === "allow" ? CHECKS.length : CHECKS.findIndex(c => c[1] === result.reason);
     return { ...rec, body, failAt, kind: result.decision === "allow" ? "allow" : "deny", reason: result.reason ?? "every check passed" };
 }
 
@@ -228,6 +225,18 @@ function nudge() {
 }
 
 
+// ---------- the guide line above the screen ----------
+
+let guideAt = 0;
+function guide(n) {
+    /* 1 turn on, 2 sign in, 3 open a document, 4 make the device unhealthy; 5 means all done */
+    if (n <= guideAt) return;
+    guideAt = n;
+    [...$("guide").children].forEach((li, i) => { li.classList.toggle("past", i + 1 < n || n === 5); li.classList.toggle("now", i + 1 === n && n < 5); });
+}
+const unhealthy = () => Number($("trust").value) < policy.trust_threshold || device.os !== "approved" || device.cred !== "active";
+
+
 // ---------- the session ----------
 
 function setApp(state, message) {
@@ -247,6 +256,7 @@ function toggleSession() {
         return;
     }
     session = { timer: null, count: 0, gen: 0 };
+    guide(3);
     $("signin").textContent = "Sign out";
     $("beats").replaceChildren();
     setApp("checking", "Proving…");
@@ -289,14 +299,13 @@ function record(r) {
     $("beats").prepend(li);
     while ($("beats").children.length > 6) $("beats").lastElementChild.remove();
 
-    $("tier-note").textContent = r.kind === "allow" ? `Proved clearance ≥ ${r.required}. The server set that, not you.` : "";
+    $("tier-note").textContent = r.kind === "allow" ? `Proved your role is at least ${CLEARANCE[r.required]}. The server set that, not you.` : "";
     if (r.body) {
         serverLog.unshift(r);
         serverLog.length = Math.min(serverLog.length, 2);   // the latest, plus the one before it for "what changed"
     }
-    sent++;
-    const fresh = sent - shownAt;
-    $("srv-refresh").textContent = fresh > 0 ? `Show latest (${fresh} new)` : "Show latest";
+    renderServer();     // runs after the request is timed, so it never touches the proof timings
+    if (r.kind !== "allow" && session && unhealthy()) guide(5);    // they broke the device and saw access stop
 }
 
 
@@ -339,6 +348,7 @@ async function toggleDoc(i) {
         return;
     }
     closeDoc();
+    guide(4);
     openDoc = i;
     li.classList.add("is-open");
     li.querySelector(".doc-body").textContent = text;
@@ -377,28 +387,19 @@ function serverRows(target, body, prev) {
 
 // ---------- what the server sees ----------
 
-let view = "server", sent = 0, shownAt = 0, shown = null;
+let view = "server";
 
 function renderServer() {
-    /* a snapshot of your last request, from the server's side or from your browser's side */
-    if (shownAt !== sent) { shown = last; shownAt = sent; }
-    $("srv-refresh").textContent = "Show latest";
-    const r = shown;
+    /* your last request, from the server's side or from your browser's side */
+    const r = last;
     const detail = $("srv-detail");
-    if (!r?.input) {
-        $("srv-learned").textContent = "Nothing sent yet.";
-        $("srv-learned").className = "srv-learned";
-        return detail.replaceChildren(el("p", "srv-empty", "Sign in above, or send a request."));
-    }
-    $("srv-learned").textContent = r.kind === "allow" ? "It learns: yes."
-        : r.kind === "device" ? "It learns nothing. Nothing was sent." : `It learns: no. ${r.reason}.`;
-    $("srv-learned").className = `srv-learned ${r.kind === "allow" ? "ok" : "bad"}`;
+    if (!r?.input) return detail.replaceChildren(el("p", "srv-empty", "Sign in and your requests show up here."));
 
     if (view === "browser") {
         const i = r.input;
         const box = el("div", "srv-rows");
         [["credential id", i.credentialId], ["credential secret", i.credentialSecret], ["device fingerprint", i.deviceSecret],
-            ["trust score", i.trustScore], ["clearance", CLEARANCE[i.clearanceLevel]]].forEach(([k, v]) => {
+            ["health score", i.trustScore], ["role", CLEARANCE[i.clearanceLevel]]].forEach(([k, v]) => {
             const row = el("div", "srv-row");
             row.append(el("span", "srv-name", k), el("span", "srv-v priv", revealed ? String(v) : "••••••"));
             box.append(row);
@@ -408,7 +409,7 @@ function renderServer() {
         toggle.addEventListener("click", () => { revealed = !revealed; renderServer(); });
         return detail.replaceChildren(box, el("p", "srv-note", "Never sent."), toggle);
     }
-    if (!r.body) return detail.replaceChildren(el("p", "srv-empty", "Nothing was sent."));
+    if (!r.body) return detail.replaceChildren(el("p", "srv-empty", "Nothing was sent. Your device couldn't make a proof."));
     if (view === "raw") {
         // the real request body, with each long number shortened so it fits
         return detail.replaceChildren(el("pre", "srv-raw", JSON.stringify(r.body, (k, v) => (typeof v === "string" ? short(v) : v), 1)),
@@ -461,21 +462,21 @@ async function runAttack(opts, btn) {
 
 // Every piece of data is a chip; each step says which lane each chip is in, for both models.
 const CHIPS = {
-    id: ["credential id 50", "private", "Your credential number. It identifies you."],
-    secret: ["secret ••••", "private", "Proves the credential is yours. It never leaves your device."],
-    os: ["OS image", "private", "Which operating system build your device runs."],
-    trust: ["trust score 74", "private", "How healthy your device looks right now."],
-    clear: ["clearance: admin", "private", "Your access level."],
-    devid: ["device id", "private", "A hardware identifier for your device."],
-    token: ["session token", "public", "A login token from the identity provider."],
-    A: ["commitment A", "public", "A sealed fingerprint of your secret and ID. It can be checked, not reversed."],
-    B: ["commitment B", "public", "A sealed fingerprint of your device image."],
-    res: ["resource: admin-console", "public", "What you're asking to open. The server uses it to pick the tier."],
-    tier: ["tier 3", "public", "The clearance the server requires for this resource."],
-    root: ["revoked-list root", "public", "A short fingerprint of the published revoked list."],
-    pi: ["policy proof π", "proof", "Shows every rule is met without showing the values."],
-    rho: ["revocation proof ρ", "proof", "Shows your ID isn't on the revoked list."],
-    allow: ["allow", "decision", "The server's decision."],
+    id: ["your ID", "secret", "Your account number. Anyone who sees it knows it's you."],
+    secret: ["your secret", "secret", "Like a password. It proves the ID is really yours and never leaves your device."],
+    os: ["your system", "secret", "Which version of the operating system your device runs."],
+    trust: ["health score 85", "secret", "How safe your device looks right now, out of 100."],
+    clear: ["your role: admin", "secret", "How much you're allowed to access."],
+    devid: ["device serial", "secret", "A number that identifies your exact device."],
+    token: ["login pass", "pass", "A pass from the login system that carries your identity."],
+    A: ["sealed ID", "sealed", "Your ID and secret locked into one code. It can be matched, but not opened."],
+    B: ["sealed device", "sealed", "Your device's details locked into one code. It can be matched, but not opened."],
+    res: ["asking for: admin-console", "public", "What you want to open. The server decides what it needs."],
+    tier: ["needs: admin", "public", "The role the server requires for this. The server sets it, not you."],
+    root: ["banned-list version", "sealed", "Says which copy of the banned list you checked against."],
+    pi: ["proof: rules met", "proof", "Shows you pass every rule without showing any of your details."],
+    rho: ["proof: not banned", "proof", "Shows your ID isn't on the banned list without showing your ID."],
+    allow: ["access granted", "decision", "The server's answer."],
 };
 const PERSONAL = new Set(["id", "secret", "os", "trust", "clear", "devid"]);
 const ALL_MINE = ["id", "secret", "os", "trust", "clear"];
@@ -615,7 +616,122 @@ async function renderHow(i) {
     $("how-count").textContent = `${i + 1} / ${STEPS.length}`;
     $("how-name").textContent = STEPS[i].name;
     $("how-prev").disabled = i === 0;
-    $("how-go").textContent = i < STEPS.length - 1 ? `${STEPS[i + 1].go} →` : "Start over ↺";
+    $("how-go").textContent = i < STEPS.length - 1 ? STEPS[i + 1].go : "Start over";
+}
+
+
+// ---------- what is this? ----------
+
+function explainer() {
+    const screens = [...document.querySelectorAll(".x-screen")], tabs = [...$("x-steps").children];
+    let step = 0;
+    const go = i => {
+        step = Math.max(0, Math.min(screens.length - 1, i));
+        screens.forEach((n, j) => n.classList.toggle("on", j === step));
+        tabs.forEach((t, j) => { t.classList.toggle("on", j === step); t.classList.toggle("past", j < step); });
+        $("x-back").disabled = step === 0;
+        $("x-next").textContent = step === screens.length - 1 ? "Try the demo" : "Next";
+    };
+    tabs.forEach((t, i) => t.addEventListener("click", () => go(i)));
+    $("x-back").addEventListener("click", () => go(step - 1));
+    $("x-next").addEventListener("click", () => step === screens.length - 1 ? $("console").scrollIntoView() : go(step + 1));
+    go(0);
+
+    // 1: a stolen password against a castle, then against badge doors
+    let mode = "castle", busy = false;
+    const rooms = [...$("x-plan").children];
+    const say = text => { $("x-plan-out").textContent = text; };
+    const reset = () => {
+        rooms.forEach((r, i) => { r.className = i ? "x-room x-door" : "x-room"; r.querySelector(".x-st").textContent = i ? "" : "the gate"; r.querySelector(".x-who")?.remove(); });
+        $("x-plan").className = `x-plan ${mode}`;
+        say(mode === "castle" ? "One login at the gate. After that, nothing checks again." : "Each system checks who you are, your role and your device, on every request.");
+    };
+    const put = r => { rooms.forEach(x => x.querySelector(".x-who")?.remove()); r.append(el("i", "x-who")); };
+    document.querySelectorAll("#x-mode .seg-btn").forEach(b => b.addEventListener("click", () => {
+        if (busy) return;
+        mode = b.dataset.m;
+        document.querySelectorAll("#x-mode .seg-btn").forEach(x => x.classList.toggle("on", x === b));
+        reset();
+    }));
+    $("x-sneak").addEventListener("click", async () => {
+        if (busy) return;
+        busy = true;
+        reset();
+        rooms[0].classList.add("bad");
+        rooms[0].querySelector(".x-st").textContent = "logged in with the stolen password";
+        put(rooms[0]);
+        for (const r of rooms.slice(1)) {
+            await new Promise(ok => setTimeout(ok, reduced ? 0 : 450));
+            if (mode === "castle") { r.classList.add("bad"); r.querySelector(".x-st").textContent = "walked in"; put(r); continue; }
+            r.classList.add("held");
+            r.querySelector(".x-st").textContent = "device and role checked: stopped";
+            rooms.slice(2).forEach(x => { x.querySelector(".x-st").textContent = "locked"; });
+            break;
+        }
+        say(mode === "castle"
+            ? "The attacker logged in to the VPN with a stolen password. Inside, every system trusts them, so they reach email, payroll and the servers."
+            : "The stolen password got them through the VPN, but each system checks again. The attacker's device fails, so they get no further.");
+        busy = false;
+    });
+
+    // 2: every check leaves a readable copy behind
+    let copies = 0;
+    $("x-walk").addEventListener("click", () => {
+        if (copies === 3) {
+            copies = 0;
+            document.querySelectorAll(".x-copy").forEach(c => c.remove());
+            $("x-walk").textContent = "Open a door";
+        } else {
+            const c = el("div", "x-copy");
+            c.append(el("small", "", "readable copy"), "Sam Doyle", el("br"), "admin", el("br"), "LT-0442", el("br"), "85 / 100");
+            $("x-doors").children[copies++].append(c);
+            if (copies === 3) $("x-walk").textContent = "Start over";
+        }
+        $("x-count").textContent = String(copies);
+        $("x-catch-out").textContent = copies === 3 ? "One breach of any of these systems leaks all of it." : "";
+    });
+
+    // 3: find the gem through a hole in the sheet; the guard only ever sees the hole
+    const gem = { x: 0, y: 0 };
+    let seed = 7, found = false;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const gemSvg = (x, y, k = 1) => `<g transform="translate(${x} ${y}) scale(${k})" stroke="#c9c6bd" fill="none" stroke-width="1.6"><path d="M0 -9 L8 0 L0 9 L-8 0 Z"/><path d="M-8 0 H8 M0 -9 V9" stroke-width=".8"/></g>`;
+    const scene = () => {
+        gem.x = 60 + rnd() * 520; gem.y = 50 + rnd() * 260;
+        let out = "";
+        for (let i = 0; i < 220; i++) {
+            const x = 12 + rnd() * 616, y = 12 + rnd() * 336, r = 5 + rnd() * 7, k = rnd();
+            if (Math.hypot(x - gem.x, y - gem.y) < 22) continue;
+            const st = 'stroke="#5c5a56" fill="none" stroke-width="1.4"';
+            out += k < .33 ? `<circle cx="${x}" cy="${y}" r="${r}" ${st}/>`
+                : k < .66 ? `<rect x="${x - r}" y="${y - r}" width="${r * 2}" height="${r * 2}" ${st} transform="rotate(${rnd() * 40} ${x} ${y})"/>`
+                    : `<path d="M${x} ${y - r} L${x + r} ${y + r} L${x - r} ${y + r} Z" ${st}/>`;
+        }
+        $("x-scene").innerHTML = out + gemSvg(gem.x, gem.y);
+    };
+    scene();
+    $("x-guard-hole").innerHTML = `<svg width="40" height="40" viewBox="-20 -20 40 40">${gemSvg(0, 0, 1.6)}</svg>`;
+    const move = e => {
+        const box = $("x-page").getBoundingClientRect();
+        const px = Math.max(0, Math.min(box.width, e.clientX - box.left)), py = Math.max(0, Math.min(box.height, e.clientY - box.top));
+        $("x-sheet").style.setProperty("--x", `${px}px`);
+        $("x-sheet").style.setProperty("--y", `${py}px`);
+        found = Math.hypot(px - gem.x / 640 * box.width, py - gem.y / 360 * box.height) < 16;
+        $("x-page").classList.toggle("found", found);
+        $("x-show").disabled = !found;
+        if (found) $("x-hint").textContent = "You found it. Now show the guard.";
+    };
+    $("x-page").addEventListener("pointerdown", e => { $("x-page").setPointerCapture(e.pointerId); move(e); });
+    $("x-page").addEventListener("pointermove", e => { if (e.buttons) move(e); });
+    $("x-show").addEventListener("click", () => {
+        $("x-guard").classList.add("shown");
+        $("x-learned").classList.add("on");
+        scene();                    // a new page, so even you can't pass the position on
+        found = false;
+        $("x-page").classList.remove("found");
+        $("x-show").disabled = true;
+        $("x-hint").textContent = "The guard saw the gem, so it believes you. The page has been reshuffled. Find it again if you like.";
+    });
 }
 
 
@@ -646,23 +762,23 @@ $("power").addEventListener("click", () => {
     $("machine").classList.remove("off");
     $("machine").classList.add("on");
     $("power").remove();
-    setApp("out", "Set the device, then sign in.");
+    $("dev-btn").disabled = false;
+    setApp("out", "Your device starts healthy. Sign in.");
+    guide(2);
 });
+const settings = open => {
+    $("settings").hidden = !open;
+    $("dev-btn").setAttribute("aria-expanded", String(open));
+};
+$("dev-btn").addEventListener("click", () => settings($("settings").hidden));
+$("dev-done").addEventListener("click", () => settings(false));
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("settings").hidden) settings(false); });
 
 document.querySelectorAll("#srv-view .seg-btn").forEach(b => b.addEventListener("click", () => {
     view = b.dataset.view;
     document.querySelectorAll("#srv-view .seg-btn").forEach(x => x.classList.toggle("on", x === b));
     renderServer();
 }));
-$("srv-send").addEventListener("click", async () => {
-    $("srv-send").disabled = true;
-    record(await attempt(mine({ resource: LIBRARY })));
-    renderServer();
-    $("srv-send").disabled = false;
-});
-$("srv-refresh").addEventListener("click", () => {
-    renderServer();
-});
 document.addEventListener("visibilitychange", () => {
     // pause the heartbeat while the tab is hidden
     if (!session) return;
@@ -673,5 +789,7 @@ buildDocs();
 buildAttacks();
 buildHow();
 renderServer();
+guide(1);
+explainer();
 landing();
 boot();
