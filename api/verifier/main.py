@@ -44,9 +44,7 @@ async def verify_proof(circuit, proof, public_signals):
     Any error or unreachable worker counts as invalid (fail closed).
     """
     try:
-        r = await client.post(Settings.WORKER_URL, json={
-            "circuit": circuit, "proof": proof, "public_signals": public_signals,
-        })
+        r = await client.post(Settings.WORKER_URL, json={"circuit": circuit, "proof": proof, "public_signals": public_signals})
         return r.status_code == 200 and r.json().get("valid") is True
     except (httpx.HTTPError, ValueError):
         return False

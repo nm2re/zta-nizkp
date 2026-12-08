@@ -1,10 +1,10 @@
 from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
-# a resource name: lowercase words joined by hyphens, bounded length
+# a resource name
 ResourceName = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z-]{0,31}$")]
 
-# A field element: decimal digits only, bounded length
+# A field element: decimal digits only
 FieldElement = Annotated[str, StringConstraints(pattern=r"^\d{1,80}$")]
 
 

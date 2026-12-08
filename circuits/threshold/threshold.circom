@@ -16,7 +16,7 @@ include "circomlib/circuits/comparators.circom";
 
 template Threshold() {
 
-    // --- private input: this is the real score, never revealed
+    // --- private input: this is the real score
     signal input score;
 
     // --- public input: threshold that is available to everyone
@@ -24,7 +24,7 @@ template Threshold() {
     signal input threshold;
 
     // GreaterEqThan(n) --> compares two numbers that each fit in n bits
-    // 32 bits handle more than enough values for us
+    // 32 bits handle more than enough values for this
 
     component gte = GreaterEqThan(32);
 

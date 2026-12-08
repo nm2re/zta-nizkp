@@ -1,4 +1,4 @@
-// tree.js — shared revocation tree logic (used by authority and device scripts)
+// shared revocation tree logic
 const { poseidon2 } = require("poseidon-lite");
 
 const MAX = 2n ** 64n;   // upper sentinel; IDs must be below this

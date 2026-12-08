@@ -9,6 +9,7 @@ from pathlib import Path
 import numpy as np
 from scipy import stats
 
+# To prevent extreme anomalies while testing and skewing all the results
 VERIFY_MARGIN = 1.2   # exclude runs whose verify median is >20% above that circuit's normal
 
 
@@ -20,7 +21,7 @@ SUMMARY_FILE = Path(__file__).parent / "results" / "summary.json"
 AUTH_SESSION_START = "2026-12-07T20:00:00"
 AUTH_STAGES = ["witness", "proof", "request", "total"]
 
-# Only use runs from the controlled session (after switching to Best performance)
+# Only use runs from the controlled session -----> CPU must be at high performance here
 SESSION_START = "2026-12-05T03:43:00"
 CIRCUITS = ["threshold", "poseidon", "composite", "revocation"]
 STAGES = ["witness", "proof", "verify", "total"]
@@ -33,8 +34,7 @@ EXCLUDED = []
 
 def verify_baselines(circuit):
     """
-    Normal verification time for one circuit: the median of every run's verify p50 in the session.
-    Verification does not depend on the variant, so both variants are pooled.
+    Normal verification time for one circuit
     """
     p50s = []
     for f in HISTORY.glob(f"{circuit}_*.json"):
@@ -146,7 +146,7 @@ for variant in VARIANTS:
 
 # Print one table per stage, for each variant
 for variant in VARIANTS:
-    print(f"\n==================== {variant.upper()} ====================")
+    print(f"\n#################### {variant.upper()} ####################")
     for s in STAGES:
         print(f"\n{s.upper()} (ms)")
         print(f"  {'circuit':<11}{'n':>5}{'median':>9}{'mean':>9}{'sd':>8}{'p95':>9}{'p99':>9}   set medians")
@@ -171,11 +171,11 @@ for variant in VARIANTS:
         print(f"    {k:<22} {x:5.1f}%")
 summary["composite_within_budget_pct"] = budget
 
-# Combined authorization: device proves fresh, verifier decides, timed as one run
+# Combined authorization
 auth_runs = load_authorization_runs()
 if auth_runs:
     summary["authorization"] = {"runs": len(auth_runs)}
-    print(f"\n==================== AUTHORIZATION (end to end) ====================")
+    print(f"\n#################### AUTHORIZATION (end to end) ####################")
     print(f"  {'stage':<10}{'n':>5}{'median':>9}{'mean':>9}{'sd':>8}{'p95':>9}{'p99':>9}   set medians")
     for s in AUTH_STAGES:
         per_run = [np.array(r[s]["raw"]) for r in auth_runs]

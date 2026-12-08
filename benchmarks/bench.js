@@ -3,7 +3,7 @@ One Re-usable Benchmark
  */
 
 
-// Usage: node bench.js <circuit>     e.g. node bench.js composite
+// Usage: node bench.js <circuit_name>
 const snarkjs = require("snarkjs");
 const fs = require("fs");
 const circuits = require("./circuits.js");
@@ -44,7 +44,7 @@ async function main() {
         process.exit(1);
     }
 
-    // --- loaded once, outside the timed region ---
+    // loaded once
     const input = JSON.parse(fs.readFileSync(cfg.input, "utf8"));
     const vKey = JSON.parse(fs.readFileSync(cfg.vkey, "utf8"));
 
@@ -59,7 +59,7 @@ async function main() {
         console.log(`Witness calculator loaded once in ${loadMs.toFixed(1)} ms`);
     }
 
-    // returns something groth16.prove can read: an in-memory witness, or a file path
+    // returns a witness
     async function makeWitness() {
         if (FAST) return { type: "mem", data: await wc.calculateWTNSBin(input, 0) };
         await snarkjs.wtns.calculate(input, cfg.wasm, "temp.wtns");
@@ -70,18 +70,18 @@ async function main() {
     const proveTimes = [];
     const verifyTimes = [];
 
-    // --- warm-up (discarded): JIT, file caching, key loading, worker threads ---
+
     const WARMUP = 5;
     console.log(`Warming up (${VARIANT}, ${WARMUP} runs)...`);
     for (let w = 0; w < WARMUP; w++) {
-        const wtns = await makeWitness();                                   // CHANGED
+        const wtns = await makeWitness();               // CHANGED
         const warm = await snarkjs.groth16.prove(cfg.zkey, wtns);           // CHANGED
         if (!(await snarkjs.groth16.verify(vKey, warm.publicSignals, warm.proof))) {
             throw new Error("Warm-up proof failed to verify — keys and circuit are out of sync. Rebuild this circuit.");
         }
     }
 
-    // --- timed loop ---
+    //
     console.log(`Running ${RUNS} timed runs...`);
     for (let i = 0; i < RUNS; i++) {
         const t0 = performance.now();

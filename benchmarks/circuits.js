@@ -1,14 +1,14 @@
-// Main file which holds all files
+// Main file which holds all file locations
 
 
 
 module.exports = {
 
     input: {
-        input: "../circuits/initial/input.json",
-        wasm: "../circuits/initial/initial_js/initial.wasm",
-        zkey: "../circuits/initial/initial_0001.zkey",
-        vkey:  "../circuits/initial/verification_key.json"
+        input: "../circuits/initial/input.json", // test module
+        wasm: "../circuits/initial/initial_js/initial.wasm", // test module
+        zkey: "../circuits/initial/initial_0001.zkey", // test module
+        vkey:  "../circuits/initial/verification_key.json" // test module
     },
 
     composite: {

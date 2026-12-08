@@ -19,7 +19,7 @@ async function main() {
     const trustScore = BigInt(process.argv[3] ?? "85")
     const clearanceLevel = 3n;
 
-    // public policy requirements [SUBJECT TO CHANGE]
+    // public policy requirements [SUBJECT TO CHANGE IF NEEDED]
     const trustThreshold = 70n; // trust score must be >= 70
     const requiredClearance = 2n; // must have clearance >= 2
 

@@ -1,8 +1,7 @@
-// revoke.js — the revocation authority
-// Usage:
 //   node revoke.js add <id>       revoke a credential
 //   node revoke.js remove <id>    un-revoke a credential
 //   node revoke.js publish        rebuild and republish without changes
+
 const fs = require("fs");
 const path = require("path");
 const { buildRevocationTree } = require("./tree.js");

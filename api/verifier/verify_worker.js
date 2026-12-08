@@ -43,7 +43,7 @@ http.createServer((req, res) => {
             const valid = await snarkjs.groth16.verify(vKey, public_signals, proof);
             reply(res, 200, { valid });
         } catch (err) {
-            // malformed proofs or JSON are treated as invalid, never as valid
+            // malformed proofs or JSON are treated as invalid
             reply(res, 400, { valid: false, error: err.message });
         }
     });
