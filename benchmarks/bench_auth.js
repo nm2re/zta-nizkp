@@ -1,9 +1,4 @@
 /*
-
-////////////////////
-[LEGACY FILE]
-///////////////////
-
 Combined Authorization Benchmark for a full One timed run.
 
 -> Devices makes a full composite proof and sets with its stored revocation proof
@@ -22,7 +17,7 @@ const circuits = require("./circuits.js");
 const RUNS = 100;
 const WARMUP = 5;
 const BUDGET_MS = 100;
-const VERIFIER_URL = "http://127.0.0.1:8000/zero-proof/api/verify";
+const VERIFIER_URL = "http://127.0.0.1:8000/zero-proofs/api/verify";
 const REV_DIR = path.join(__dirname, "..", "circuits", "revocation");
 
 

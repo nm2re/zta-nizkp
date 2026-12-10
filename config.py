@@ -1,6 +1,5 @@
 # config file
 # Main file for configurations
-
 from pathlib import Path
 class Config:
     # ROOT = main folder
@@ -8,7 +7,7 @@ class Config:
 
     # BASE URLS
 
-    VERIFIER_URL = "http://127.0.0.1:8000/zero-proof/api/verify"
+    VERIFIER_URL = "http://127.0.0.1:8000/zero-proofs/api/verify"
 
     # --- the circuit name: the ONE thing that actually repeats ---
     CIRCUIT_NAME = "composite_auth"
@@ -33,7 +32,7 @@ class Config:
 
     # -- CLI tool names for algorithms
 
-    SNARKJS = "snarkjs"
+    SNARKJS = "npx snarkjs"
     NODE = "node"
     GROTH16 = "groth16"
 

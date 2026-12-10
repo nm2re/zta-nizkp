@@ -5,6 +5,10 @@ import secrets
 import sys
 import subprocess
 import os
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from config import Config
 
 if len(sys.argv) < 3:
     print("Usage: python compile_and_run.py [circuit_folder] [circuit_path] [--prove-only]")
@@ -49,16 +53,16 @@ else:
     os.makedirs(folder, exist_ok=True)
     run(f"circom {path}.circom --r1cs --wasm --sym -o {folder} -l ../node_modules",
         f"Compiling {path}.circom")
-    run(f"snarkjs groth16 setup {path}.r1cs {PTAU} {path}_0000.zkey",
+    run(f"{Config.SNARKJS} groth16 setup {path}.r1cs {PTAU} {path}_0000.zkey",
         "Groth16 setup")
 
 
 
     # random entropy for the contribution, so there is no interactive prompt
     entropy = secrets.token_hex(32)
-    run(f'snarkjs zkey contribute {path}_0000.zkey {path}_0001.zkey --name="1st" -e="{entropy}"',
+    run(f'{Config.SNARKJS} zkey contribute {path}_0000.zkey {path}_0001.zkey --name="1st" -e="{entropy}"',
         "Contributing to zkey")
-    run(f"snarkjs zkey export verificationkey {path}_0001.zkey {folder}/verification_key.json",
+    run(f"{Config.SNARKJS} zkey export verificationkey {path}_0001.zkey {folder}/verification_key.json",
         "Exporting verification key")
 
 
@@ -68,12 +72,12 @@ run(f"node {path}_js/generate_witness.js {path}_js/{name}.wasm "
     "Generating witness")
 
 
-run(f"snarkjs groth16 prove {path}_0001.zkey {folder}/witness.wtns "
+run(f"{Config.SNARKJS} groth16 prove {path}_0001.zkey {folder}/witness.wtns "
     f"{folder}/proof.json {folder}/public.json",
     "Proving")
 
 
-run(f"snarkjs groth16 verify {folder}/verification_key.json "
+run(f"{Config.SNARKJS} groth16 verify {folder}/verification_key.json "
     f"{folder}/public.json {folder}/proof.json",
     "Verifying")
 
