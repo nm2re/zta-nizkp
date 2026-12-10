@@ -3,11 +3,12 @@ Combines all benchmark and its sessions into one FINAL statistics and its signif
 
 Used from the benchmarks folder ---> py analyse.py
 """
-
 import json
 from pathlib import Path
 import numpy as np
 from scipy import stats
+import argparse
+from datetime import datetime, timezone
 
 # To prevent extreme anomalies while testing and skewing all the results
 VERIFY_MARGIN = 1.2   # exclude runs whose verify median is >20% above that circuit's normal
@@ -17,12 +18,17 @@ HISTORY = Path(__file__).parent / "results" / "history"
 SUMMARY_FILE = Path(__file__).parent / "results" / "summary.json"
 
 # Full auth constants
+TODAY = datetime.now(timezone.utc).date().isoformat()
 
-AUTH_SESSION_START = "2026-12-07T20:00:00"
+parser = argparse.ArgumentParser(description="Pooled benchmark runs from one session")
+parser.add_argument("--since", default=TODAY)
+parser.add_argument("--auth-since", default=TODAY)
+
+AUTH_SESSION_START = "2026-12-09"
 AUTH_STAGES = ["witness", "proof", "request", "total"]
 
 # Only use runs from the controlled session -----> CPU must be at high performance here
-SESSION_START = "2026-12-05T03:43:00"
+SESSION_START = "2026-12-09"
 CIRCUITS = ["threshold", "poseidon", "composite", "revocation"]
 STAGES = ["witness", "proof", "verify", "total"]
 VARIANTS = ["standard", "fast-witness"]
